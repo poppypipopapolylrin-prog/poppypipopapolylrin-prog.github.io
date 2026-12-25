@@ -10,4 +10,6 @@
   - 在线地址：https://poppypipopapolylrin-prog.github.io/rikka-ip/
   - 开源仓库：https://github.com/poppypipopapolylrin-prog/rikka-ip
 - **RK-03 · 凛花排队登记助手 V1.1**（轻量自建隐私隔离排队系统）
-- **RK-04 · 每日 AI 开源情报局**（筹备中）
+- **RK-04 · 凛花每日 AI 开源情报局 V1.0**（每日 08:00 / 16:00 / 00:00 自动更新）
+  - 在线地址：https://poppypipopapolylrin-prog.github.io/rikka-ai-radar/
+  - 开源仓库：https://github.com/poppypipopapolylrin-prog/rikka-ai-radar
