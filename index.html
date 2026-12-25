@@ -1,0 +1,2107 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>凛花数字工坊 · Rikka Terminal</title>
+<style>
+:root {
+  --bg: #EBECED;
+  --bg-elev: #F6F6F6;
+  --fg: #111317;
+  --fg-muted: #535960;
+  --hair: rgba(17, 19, 23, 0.14);
+  --hair-strong: rgba(17, 19, 23, 0.34);
+  --plate: #B9BDC2;
+  --signal: #FFFA00;
+  --signal-ink: #0E1013;
+  --cyan: #0088AD;
+  --red: #EC3140;
+  --snap: cubic-bezier(0.05, 0.95, 0.15, 1);
+  --font-display: "Arial Black", "Impact", "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", sans-serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+}
+
+html.dark {
+  --bg: #101215;
+  --bg-elev: #16191D;
+  --fg: #F1F2F2;
+  --fg-muted: #8C949E;
+  --hair: rgba(241, 242, 242, 0.13);
+  --hair-strong: rgba(241, 242, 242, 0.3);
+  --plate: #2B3037;
+  --cyan: #35CDF5;
+  --red: #FF5562;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  border-radius: 0 !important;
+}
+
+html {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.5;
+  scroll-behavior: smooth;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  background: var(--bg);
+  color: var(--fg);
+  min-height: 100vh;
+  overflow-x: hidden;
+  transition: background-color 0.25s var(--snap), color 0.25s var(--snap);
+}
+
+body.rk-invert {
+  filter: invert(1);
+}
+
+a { color: inherit; text-decoration: none; }
+button { font: inherit; color: inherit; background: none; border: none; cursor: pointer; }
+
+/* L1 Film Grain Overlay */
+.rk-grain {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 900;
+  opacity: 0.048;
+  background-repeat: repeat;
+}
+
+/* Boot Preloader */
+#rk-boot {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 28px 32px;
+  clip-path: inset(0 0 0 0);
+  transition: clip-path 0.52s var(--snap), opacity 0.2s linear 0.45s;
+}
+#rk-boot.done {
+  clip-path: inset(0 0 100% 0);
+  pointer-events: none;
+}
+.boot-top {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  color: var(--fg-muted);
+}
+.boot-mid {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 20px;
+}
+.boot-pct {
+  font-family: var(--font-mono);
+  font-size: clamp(56px, 11vw, 132px);
+  font-weight: 800;
+  line-height: 0.9;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+.boot-bar-wrap {
+  width: 100%;
+  height: 6px;
+  background: var(--hair);
+  overflow: hidden;
+}
+.boot-bar {
+  height: 100%;
+  width: 0%;
+  background: var(--fg);
+  transition: width 0.08s linear;
+}
+html.dark .boot-bar { background: var(--signal); }
+
+/* Topbar */
+.rk-header {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 500;
+  height: 58px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 28px;
+  background: color-mix(in srgb, var(--bg) 78%, transparent);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--hair);
+}
+.rk-story-bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 3px;
+  width: 100%;
+  background: var(--signal);
+  transform-origin: left center;
+  transform: scaleX(var(--story, 0));
+}
+.rk-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.rk-mark {
+  width: 28px;
+  height: 28px;
+  border: 1.5px solid var(--fg);
+  display: grid;
+  place-items: center;
+  position: relative;
+}
+.rk-mark::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  background: var(--signal);
+}
+.rk-brand-name {
+  font-weight: 900;
+  font-size: 15px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.rk-brand-tag {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--fg-muted);
+  padding-left: 10px;
+  border-left: 1px solid var(--hair-strong);
+  letter-spacing: 0.08em;
+}
+.rk-nav {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.1em;
+}
+.rk-nav a {
+  color: var(--fg-muted);
+  position: relative;
+  padding: 4px 0;
+  transition: color 0.16s;
+}
+.rk-nav a:hover { color: var(--fg); }
+.rk-nav a::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: var(--signal);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.22s var(--snap);
+}
+.rk-nav a:hover::after { transform: scaleX(1); }
+.rk-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.rk-btn-mini {
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--hair-strong);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: background 0.16s, color 0.16s, border-color 0.16s;
+}
+.rk-btn-mini:hover {
+  background: var(--fg);
+  color: var(--bg);
+  border-color: var(--fg);
+}
+
+/* Hero 3D Stage */
+.rk-stage {
+  position: relative;
+  width: 100%;
+  height: 100svh;
+  min-height: 680px;
+  overflow: hidden;
+  border-bottom: 1px solid var(--hair);
+}
+#rk-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Giant Difference Slate */
+.rk-slate {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  display: grid;
+  place-items: center;
+  mix-blend-mode: difference;
+  z-index: 4;
+  opacity: 0;
+  transform: scale(2.6);
+  transition: transform 0.65s var(--snap), opacity 0.4s ease;
+}
+.rk-slate.show {
+  opacity: 0.16;
+  transform: scale(1);
+}
+.rk-slate-char {
+  font-family: var(--font-display);
+  font-size: min(76vh, 66vw);
+  font-weight: 900;
+  color: #FFFFFF;
+  line-height: 1;
+  user-select: none;
+  letter-spacing: -0.05em;
+}
+
+/* Crosshair Registration Marks */
+.rk-cross {
+  position: absolute;
+  width: 13px;
+  height: 13px;
+  pointer-events: none;
+  z-index: 6;
+  opacity: 0.45;
+}
+.rk-cross::before, .rk-cross::after {
+  content: "";
+  position: absolute;
+  background: var(--fg);
+}
+.rk-cross::before { top: 6px; left: 0; right: 0; height: 1px; }
+.rk-cross::after { left: 6px; top: 0; bottom: 0; width: 1px; }
+.rk-cross.tl { top: 76px; left: 28px; }
+.rk-cross.tr { top: 76px; right: 28px; }
+.rk-cross.bl { bottom: 112px; left: 28px; }
+.rk-cross.br { bottom: 112px; right: 28px; }
+
+/* 3D-to-2D Projected Waypoints */
+.rk-waypoints {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 12;
+  overflow: hidden;
+}
+.rk-wp {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: auto;
+  will-change: transform;
+  cursor: pointer;
+}
+.rk-wp-dot {
+  position: absolute;
+  left: -4px;
+  top: -4px;
+  width: 8px;
+  height: 8px;
+  background: var(--signal);
+  border: 1px solid var(--signal-ink);
+}
+.rk-wp[data-state="online"] .rk-wp-dot { background: var(--cyan); }
+.rk-wp[data-state="standby"] .rk-wp-dot { background: var(--red); }
+.rk-wp-svg {
+  position: absolute;
+  left: 0;
+  top: -40px;
+  width: 56px;
+  height: 44px;
+  overflow: visible;
+}
+.rk-wp-svg path {
+  fill: none;
+  stroke: var(--fg);
+  stroke-width: 1;
+  stroke-opacity: 0.65;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 0.32s var(--snap), stroke 0.18s;
+}
+.rk-wp:hover .rk-wp-svg path { stroke: var(--signal); stroke-opacity: 1; }
+.rk-wp-card {
+  position: absolute;
+  left: 48px;
+  top: -54px;
+  background: color-mix(in srgb, var(--bg-elev) 88%, transparent);
+  backdrop-filter: blur(6px);
+  border: 1px solid var(--hair-strong);
+  padding: 5px 9px;
+  white-space: nowrap;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  transition: border-color 0.18s, transform 0.18s var(--snap);
+}
+.rk-wp:hover .rk-wp-card {
+  border-color: var(--signal);
+  transform: translateX(3px);
+}
+.rk-wp[data-flip="1"] .rk-wp-svg {
+  transform: scaleX(-1);
+  left: -56px;
+}
+.rk-wp[data-flip="1"] .rk-wp-card {
+  left: auto;
+  right: 48px;
+}
+.rk-wp-code {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  color: var(--fg-muted);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.rk-wp-sq {
+  width: 6px;
+  height: 6px;
+  display: inline-block;
+  background: var(--cyan);
+}
+.rk-wp[data-state="vps"] .rk-wp-sq { background: var(--signal); }
+.rk-wp[data-state="standby"] .rk-wp-sq { background: var(--red); }
+.rk-wp-title {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+/* Hero Foreground Content */
+.rk-hero-ui {
+  position: absolute;
+  inset: 58px 0 92px 0;
+  z-index: 15;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 36px 40px 28px;
+}
+.rk-stop-indicator {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  color: var(--fg-muted);
+}
+.rk-stop-pill {
+  background: var(--signal);
+  color: var(--signal-ink);
+  font-weight: 800;
+  padding: 2px 8px;
+}
+.rk-hero-bottom {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+.rk-hero-copy {
+  max-width: 560px;
+  pointer-events: auto;
+}
+.rk-kicker {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  letter-spacing: 0.18em;
+  color: var(--cyan);
+  margin-bottom: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.rk-kicker::before {
+  content: "";
+  width: 18px;
+  height: 2px;
+  background: var(--cyan);
+}
+.rk-h1 {
+  font-family: var(--font-display);
+  font-size: clamp(36px, 5.2vw, 68px);
+  font-weight: 900;
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+  margin-bottom: 14px;
+  position: relative;
+}
+.rk-wipe {
+  display: inline-block;
+  position: relative;
+  overflow: hidden;
+  padding: 0 4px 0 0;
+}
+.rk-wipe::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--signal);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+.rk-wipe.run::after {
+  animation: rkBlockWipe 0.56s var(--snap) forwards;
+}
+@keyframes rkBlockWipe {
+  0% { transform: scaleX(0); transform-origin: left; }
+  45% { transform: scaleX(1); transform-origin: left; }
+  46% { transform: scaleX(1); transform-origin: right; }
+  100% { transform: scaleX(0); transform-origin: right; }
+}
+
+.rk-sub {
+  font-size: 14.5px;
+  color: var(--fg-muted);
+  max-width: 470px;
+  margin-bottom: 22px;
+}
+.rk-actions {
+  display: flex;
+  align-items: stretch;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+/* Chamfered Aviation CTA */
+.rk-cta {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 26px;
+  background: var(--signal);
+  color: var(--signal-ink);
+  font-weight: 900;
+  font-size: 14px;
+  letter-spacing: 0.08em;
+  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px));
+  overflow: hidden;
+  transition: transform 0.2s var(--snap);
+}
+.rk-cta::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--fg);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.26s var(--snap);
+  z-index: 0;
+}
+html.dark .rk-cta::before { background: #FFFFFF; }
+.rk-cta > span { position: relative; z-index: 1; }
+.rk-cta:hover { transform: translateY(-1px); }
+.rk-cta:hover::before { transform: scaleX(1); }
+.rk-cta:hover { color: var(--bg); }
+html.dark .rk-cta:hover { color: #0E1013; }
+
+.rk-cta-dark {
+  background: #0E1013;
+  color: #FFFA00;
+}
+.rk-cta-dark::before { background: #FFFFFF; }
+.rk-cta-dark:hover { color: #0E1013; }
+
+.rk-endpoint {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px;
+  border: 1px solid var(--hair-strong);
+  background: color-mix(in srgb, var(--bg-elev) 82%, transparent);
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  color: var(--fg);
+  transition: border-color 0.16s;
+}
+.rk-endpoint:hover { border-color: var(--signal); }
+.rk-cam-ctrl {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.rk-cam-btn {
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--hair-strong);
+  background: color-mix(in srgb, var(--bg-elev) 82%, transparent);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.rk-cam-btn:hover, .rk-cam-btn.active {
+  border-color: var(--signal);
+  color: var(--signal);
+}
+html:not(.dark) .rk-cam-btn.active {
+  background: var(--fg);
+  color: var(--signal);
+  border-color: var(--fg);
+}
+
+/* Bottom Docked Telemetry Strip */
+.rk-dock {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 92px;
+  z-index: 16;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(10px);
+  border-top: 1px solid var(--hair);
+}
+.rk-dock-cell {
+  padding: 16px 28px;
+  border-right: 1px solid var(--hair);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.rk-dock-cell:last-child { border-right: none; }
+.rk-dock-k {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  color: var(--fg-muted);
+  text-transform: uppercase;
+}
+.rk-dock-v {
+  font-family: var(--font-mono);
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1.15;
+  margin-top: 2px;
+  font-variant-numeric: tabular-nums;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.rk-dock-unit {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--fg-muted);
+}
+
+/* Main Sections */
+.rk-sec {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 86px 40px;
+  border-bottom: 1px solid var(--hair);
+}
+.rk-sec-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+  margin-bottom: 36px;
+}
+.rk-sec-idx {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  color: var(--fg-muted);
+  margin-bottom: 6px;
+}
+.rk-sec-title {
+  font-family: var(--font-display);
+  font-size: clamp(26px, 3.6vw, 42px);
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  line-height: 1.08;
+}
+.rk-sec-meta {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--fg-muted);
+  max-width: 380px;
+}
+
+/* Section 1: Split-Flap Departure Board */
+.rk-board {
+  border-top: 2px solid var(--fg);
+  border-bottom: 1px solid var(--hair-strong);
+  perspective: 1400px;
+}
+.rk-board-head, .rk-board-row {
+  display: grid;
+  grid-template-columns: 96px 1.25fr 1.5fr 130px 128px 92px;
+  align-items: center;
+  gap: 14px;
+  padding: 15px 16px;
+  border-bottom: 1px solid var(--hair);
+}
+.rk-board-head {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  color: var(--fg-muted);
+  text-transform: uppercase;
+  background: var(--bg-elev);
+}
+.rk-board-row {
+  position: relative;
+  overflow: hidden;
+  transform-origin: top center;
+  opacity: 0;
+  transform: rotateX(-86deg);
+  transition: border-color 0.2s;
+}
+.rk-board-row.in {
+  animation: rkFlap 0.62s var(--snap) forwards;
+}
+@keyframes rkFlap {
+  0% { opacity: 0; transform: rotateX(-92deg); }
+  58% { opacity: 1; transform: rotateX(12deg); }
+  80% { opacity: 1; transform: rotateX(-4deg); }
+  100% { opacity: 1; transform: rotateX(0deg); }
+}
+.rk-board-row::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--signal) 12%, transparent);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.28s var(--snap);
+  z-index: 0;
+}
+.rk-board-row:hover::before { transform: scaleX(1); }
+.rk-board-row > * { position: relative; z-index: 1; }
+.rk-route-code {
+  font-family: var(--font-mono);
+  font-weight: 800;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  padding-left: 10px;
+  border-left: 3px solid var(--signal);
+}
+.rk-route-name {
+  font-weight: 800;
+  font-size: 15.5px;
+  letter-spacing: 0.01em;
+}
+.rk-route-sub {
+  font-size: 13px;
+  color: var(--fg-muted);
+}
+.rk-route-ver {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--fg-muted);
+}
+.rk-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+.rk-sq {
+  width: 8px;
+  height: 8px;
+  display: inline-block;
+  flex-shrink: 0;
+}
+.rk-sq.ok { background: var(--cyan); }
+.rk-sq.vps { background: var(--signal); border: 1px solid rgba(0,0,0,.25); }
+.rk-sq.wait { background: var(--red); }
+.rk-go {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  text-align: right;
+  color: var(--fg);
+}
+.rk-board-row:hover .rk-go { color: var(--cyan); }
+html.dark .rk-board-row:hover .rk-go { color: var(--signal); }
+
+/* Section 2: Steps + Hard-Shadow Brutalist HUD Card */
+.rk-split {
+  display: grid;
+  grid-template-columns: 1fr 1.15fr;
+  gap: 44px;
+  align-items: start;
+}
+.rk-step {
+  padding: 20px 0;
+  position: relative;
+}
+.rk-step-rule {
+  height: 1px;
+  background: var(--hair-strong);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.65s var(--snap);
+}
+.rk-step-rule.in { transform: scaleX(1); }
+.rk-step-row {
+  display: grid;
+  grid-template-columns: 54px 1fr;
+  gap: 12px;
+  padding-top: 16px;
+}
+.rk-step-num {
+  font-family: var(--font-mono);
+  font-size: 24px;
+  font-weight: 800;
+  color: var(--cyan);
+  line-height: 1;
+}
+html.dark .rk-step-num { color: var(--signal); }
+.rk-step-h {
+  font-size: 17px;
+  font-weight: 800;
+  margin-bottom: 5px;
+}
+.rk-step-p {
+  font-size: 13.5px;
+  color: var(--fg-muted);
+}
+
+/* Hard-Shadow Brutalist Plate */
+.rk-plate {
+  background: var(--bg-elev);
+  border: 1px solid var(--fg);
+  box-shadow: 7px 7px 0 0 var(--plate);
+}
+.rk-plate-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--hair-strong);
+  padding: 0 12px 0 0;
+}
+.rk-plate-tabs {
+  display: flex;
+}
+.rk-ptab {
+  padding: 11px 16px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  border-right: 1px solid var(--hair);
+  color: var(--fg-muted);
+}
+.rk-ptab.active {
+  background: var(--fg);
+  color: var(--bg);
+}
+html.dark .rk-ptab.active {
+  background: var(--signal);
+  color: var(--signal-ink);
+}
+.rk-plate-body {
+  padding: 20px;
+}
+#rk-osc {
+  width: 100%;
+  height: 176px;
+  display: block;
+  background: var(--bg);
+  border: 1px solid var(--hair);
+  margin-bottom: 14px;
+}
+.rk-micro-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--fg-muted);
+  padding-top: 10px;
+  border-top: 1px solid var(--hair);
+}
+.rk-barcode {
+  display: inline-flex;
+  gap: 2px;
+  height: 16px;
+  align-items: stretch;
+}
+.rk-barcode i {
+  display: block;
+  background: var(--fg);
+  opacity: 0.72;
+}
+.rk-code-pre {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  line-height: 1.65;
+  background: var(--bg);
+  border: 1px solid var(--hair);
+  padding: 14px;
+  overflow-x: auto;
+  color: var(--fg);
+  white-space: pre;
+}
+
+/* Section 3: Scroll-Linked Signal Yellow Column Curtain */
+.rk-final {
+  position: relative;
+  min-height: 410px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-bottom: 1px solid var(--hair);
+  --rise: 1;
+}
+.rk-final-cols {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(16, 1fr);
+  z-index: 0;
+}
+.rk-final-cols i {
+  display: block;
+  background: var(--signal);
+  box-shadow: 1px 0 0 var(--signal);
+  transform-origin: bottom center;
+  transform: scaleY(clamp(0, (var(--rise) - var(--r) * 0.38) * 1.75, 1));
+  will-change: transform;
+}
+.rk-final-inner {
+  position: relative;
+  z-index: 2;
+  max-width: 1200px;
+  width: 100%;
+  padding: 64px 40px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  flex-wrap: wrap;
+  color: #0E1013;
+}
+.rk-final-h {
+  font-family: var(--font-display);
+  font-size: clamp(32px, 5vw, 62px);
+  font-weight: 900;
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+}
+.rk-final-sub {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  margin-top: 10px;
+  letter-spacing: 0.08em;
+  opacity: 0.8;
+}
+
+/* Footer */
+.rk-footer {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 26px 40px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--fg-muted);
+}
+
+.hidden { display: none !important; }
+
+@media (max-width: 960px) {
+  .rk-board-head, .rk-board-row { grid-template-columns: 80px 1.2fr 1.2fr 100px 64px; }
+  .rk-board-head > :nth-child(4), .rk-board-row > :nth-child(4) { display: none; }
+  .rk-split { grid-template-columns: 1fr; }
+  .rk-dock { grid-template-columns: repeat(2, 1fr); height: auto; }
+  .rk-hero-ui { inset: 58px 0 156px 0; padding: 24px 20px; }
+}
+@media (max-width: 640px) {
+  .rk-header { padding: 0 14px; }
+  .rk-nav, .rk-brand-tag { display: none; }
+  .rk-sec { padding: 54px 16px; }
+  .rk-board-head, .rk-board-row { grid-template-columns: 74px 1fr 88px; gap: 8px; padding: 12px 10px; }
+  .rk-board-head > :nth-child(3), .rk-board-row > :nth-child(3),
+  .rk-board-head > :nth-child(4), .rk-board-row > :nth-child(4),
+  .rk-board-head > :nth-child(6), .rk-board-row > :nth-child(6) { display: none; }
+  .rk-wp { display: none; }
+  .rk-dock-cell { padding: 10px 14px; }
+  .rk-dock-v { font-size: 20px; }
+  .rk-final-inner, .rk-footer { padding: 36px 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rk-slate, .rk-board-row, .rk-step-rule { transition: none !important; animation: none !important; opacity: 1 !important; transform: none !important; }
+}
+</style>
+</head>
+<body>
+
+<div class="rk-grain" id="rkGrain"></div>
+
+<div id="rk-boot">
+  <div class="boot-top">
+    <span>凛花数字工坊 · 系统初始化</span>
+    <span>本地终端 V1.0 · DESIGNED BY RIKKA</span>
+  </div>
+  <div class="boot-mid">
+    <div class="boot-pct" id="bootPct">000%</div>
+    <div style="font-family:var(--font-mono);font-size:12px;color:var(--fg-muted);text-align:right">
+      <div>正在构建三维等高线沙盘</div>
+      <div>正在加载凛花工具航线看板</div>
+    </div>
+  </div>
+  <div class="boot-bar-wrap"><div class="boot-bar" id="bootBar"></div></div>
+</div>
+
+<header class="rk-header">
+  <div class="rk-story-bar" id="storyBar"></div>
+  <a href="#top" class="rk-brand">
+    <div class="rk-mark"></div>
+    <span class="rk-brand-name">凛花数字工坊</span>
+    <span class="rk-brand-tag">Designed by Rikka</span>
+  </a>
+  <nav class="rk-nav">
+    <a href="#routes">工具航线</a>
+    <a href="#arch">使用特点</a>
+    <a href="https://poppypipopapolylrin-prog.github.io/rikka-ip/" target="_blank" rel="noopener">IP 检测器</a>
+    <a href="https://github.com/poppypipopapolylrin-prog/rikka-ip" target="_blank" rel="noopener">开源主页</a>
+  </nav>
+  <div class="rk-header-actions">
+    <button class="rk-btn-mini" id="btnInvertPulse" title="触发鹰角同款单帧反相闪屏特效">反相脉冲</button>
+    <button class="rk-btn-mini" id="btnTheme">浅色模式</button>
+  </div>
+</header>
+
+<section class="rk-stage" id="top">
+  <canvas id="rk-canvas"></canvas>
+  <div class="rk-slate" id="rkSlate"><div class="rk-slate-char">凛</div></div>
+  <div class="rk-cross tl"></div><div class="rk-cross tr"></div>
+  <div class="rk-cross bl"></div><div class="rk-cross br"></div>
+
+  <div class="rk-waypoints" id="rkWaypoints"></div>
+
+  <div class="rk-hero-ui">
+    <div class="rk-stop-indicator">
+      <span class="rk-stop-pill" id="stopCode">机位 01</span>
+      <span id="stopLabel">全局俯瞰 · 凛花数字工坊总览</span>
+    </div>
+
+    <div class="rk-hero-bottom">
+      <div class="rk-hero-copy">
+        <div class="rk-kicker">凛花开源实用工具枢纽 · V1.0</div>
+        <h1 class="rk-h1">
+          <span class="rk-wipe" id="heroTitle1">凛花数字工坊</span><br>
+          <span class="rk-wipe" id="heroTitle2">免费实用工具箱</span>
+        </h1>
+        <p class="rk-sub">零广告、零付费、专为群友和新手打造的开源小工具合集。打开浏览器就能直接用，所有隐私数据只在你自己的设备本地计算。</p>
+        <div class="rk-actions">
+          <a class="rk-cta" href="#routes"><span>查看全部工具</span><span>→</span></a>
+          <button class="rk-endpoint" id="btnCopyDomain" title="点击复制主站地址">
+            <span>https://poppypipopapolylrin-prog.github.io/</span>
+            <span style="color:var(--fg-muted)">复制</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="rk-cam-ctrl">
+        <button class="rk-cam-btn active" data-cam="0">01 俯瞰</button>
+        <button class="rk-cam-btn" data-cam="1">02 塔台</button>
+        <button class="rk-cam-btn" data-cam="2">03 航线</button>
+        <button class="rk-cam-btn" id="btnCamPause">暂停运镜</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="rk-dock">
+    <div class="rk-dock-cell">
+      <div class="rk-dock-k">收录工具数量</div>
+      <div class="rk-dock-v">04 <span class="rk-dock-unit">款实用工具</span></div>
+    </div>
+    <div class="rk-dock-cell">
+      <div class="rk-dock-k">免密钥公开情报源</div>
+      <div class="rk-dock-v">14+ <span class="rk-dock-unit">组实时聚合</span></div>
+    </div>
+    <div class="rk-dock-cell">
+      <div class="rk-dock-k">群友使用费用</div>
+      <div class="rk-dock-v">¥0 <span class="rk-dock-unit">永久开源免费</span></div>
+    </div>
+    <div class="rk-dock-cell">
+      <div class="rk-dock-k">当前运行状态</div>
+      <div class="rk-dock-v" style="color:var(--cyan)">正常 <span class="rk-dock-unit">在线运行中</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="rk-sec" id="routes">
+  <div class="rk-sec-head">
+    <div>
+      <div class="rk-sec-idx">01 · 常用工具直达</div>
+      <h2 class="rk-sec-title">Rikka工具航线看板</h2>
+    </div>
+    <div class="rk-sec-meta">所有工具均免注册、免安装，点击右侧按钮就能直接打开使用。</div>
+  </div>
+
+  <div class="rk-board" id="rkBoard">
+    <div class="rk-board-head">
+      <div>编号</div>
+      <div>工具名称</div>
+      <div>能帮你解决什么问题</div>
+      <div>当前版本</div>
+      <div>运行状态</div>
+      <div style="text-align:right">操作</div>
+    </div>
+  </div>
+</section>
+
+<section class="rk-sec" id="arch">
+  <div class="rk-sec-head">
+    <div>
+      <div class="rk-sec-idx">02 · 为什么大家都爱用</div>
+      <h2 class="rk-sec-title">专为新手打造 · 三大特点</h2>
+    </div>
+    <div class="rk-sec-meta">坚持零门槛、零广告、本地优先，发到微信群和 QQ 群 3 秒就能上手。</div>
+  </div>
+
+  <div class="rk-split">
+    <div>
+      <div class="rk-step">
+        <div class="rk-step-rule"></div>
+        <div class="rk-step-row">
+          <div class="rk-step-num">01</div>
+          <div>
+            <div class="rk-step-h">无需安装，打开即用</div>
+            <div class="rk-step-p">前端工具全部封装为独立单文件网页，既可以直接点开网址在线使用，也能下载下来双击离线打开。</div>
+          </div>
+        </div>
+      </div>
+      <div class="rk-step">
+        <div class="rk-step-rule"></div>
+        <div class="rk-step-row">
+          <div class="rk-step-num">02</div>
+          <div>
+            <div class="rk-step-h">绝对隐私，本地优先</div>
+            <div class="rk-step-p">IP 检测与防风控体检全在你自己的浏览器本地完成；自建排队系统采用落盘加密与完结自动擦除机制，不留安全隐患。</div>
+          </div>
+        </div>
+      </div>
+      <div class="rk-step">
+        <div class="rk-step-rule"></div>
+        <div class="rk-step-row">
+          <div class="rk-step-num">03</div>
+          <div>
+            <div class="rk-step-h">开源透明，持续更新</div>
+            <div class="rk-step-p">没有广告、没有付费墙、不藏私人密钥，所有评分规则和公开数据源清清楚楚，欢迎去 GitHub 给个免费 Star 支持！</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="rk-plate">
+      <div class="rk-plate-bar">
+        <div class="rk-plate-tabs">
+          <button class="rk-ptab active" data-ptab="osc">实时信号波</button>
+          <button class="rk-ptab" data-ptab="dns">站点导航</button>
+        </div>
+        <span style="font-family:var(--font-mono);font-size:10.5px;color:var(--fg-muted)">本地 60 帧运行</span>
+      </div>
+      <div class="rk-plate-body">
+        <div id="paneOsc">
+          <canvas id="rk-osc"></canvas>
+          <div style="font-family:var(--font-mono);font-size:12px;color:var(--fg-muted);margin-bottom:10px">
+            双轨实时动态波形示波器 · 纯本地绘制，不消耗任何网络流量
+          </div>
+        </div>
+        <div id="paneDns" class="hidden">
+          <pre class="rk-code-pre"># 凛花数字工坊 · 官方免费站点总览
+主站总入口：
+https://poppypipopapolylrin-prog.github.io/
+
+凛花 IP 检测器 V1.5（含防风控环境体检）：
+https://poppypipopapolylrin-prog.github.io/rikka-ip/
+
+GitHub 开源仓库（免费开源，欢迎 Star）：
+https://github.com/poppypipopapolylrin-prog/rikka-ip</pre>
+        </div>
+        <div class="rk-micro-bar">
+          <span>凛花数字工坊 · Designed by Rikka</span>
+          <span class="rk-barcode" id="rkBarcode"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="rk-final" id="rkFinal">
+  <div class="rk-final-cols" id="rkFinalCols"></div>
+  <div class="rk-final-inner">
+    <div>
+      <div style="font-family:var(--font-mono);font-size:12px;font-weight:800;letter-spacing:0.14em;margin-bottom:8px">全部开源免费 · 持续更新中</div>
+      <div class="rk-final-h">准备好，探索凛花工坊</div>
+      <div class="rk-final-sub">零广告 · 零后台收费 · 打开浏览器即用 · Designed by Rikka</div>
+    </div>
+    <a class="rk-cta rk-cta-dark" href="https://github.com/poppypipopapolylrin-prog/rikka-ip" target="_blank" rel="noopener">
+      <span>去 GitHub 给个免费 Star</span><span>↗</span>
+    </a>
+  </div>
+</section>
+
+<footer class="rk-footer">
+  <span>凛花数字工坊 V1.0 · Designed by Rikka</span>
+  <span>纯单文件独立运行 · 无广告无追踪 · 欢迎收藏分享给群友</span>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+
+  const REDUCED = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // Build SVG film grain data URI
+  (function initGrain(){
+    const svg = "<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(#n)'/></svg>";
+    document.getElementById("rkGrain").style.backgroundImage = "url(\"data:image/svg+xml," + encodeURIComponent(svg) + "\")";
+  })();
+
+  // Build barcode bars
+  (function initBarcode(){
+    const bc = document.getElementById("rkBarcode");
+    const widths = [2,1,3,1,1,2,3,1,2,1,1,3,2,1,2,1,3,1,1,2];
+    for (const w of widths) {
+      const i = document.createElement("i");
+      i.style.width = w + "px";
+      bc.appendChild(i);
+    }
+  })();
+
+  // Build 16 rising curtain columns
+  (function initFinalCols(){
+    const wrap = document.getElementById("rkFinalCols");
+    for (let idx = 0; idx < 16; idx++) {
+      const i = document.createElement("i");
+      const r = (Math.sin(idx * 1.7 + 0.5) * 0.5 + 0.5).toFixed(3);
+      i.style.setProperty("--r", r);
+      wrap.appendChild(i);
+    }
+  })();
+
+  // Route Data (纯中文通俗易懂)
+  const ROUTES = [
+    { code: "RK-01", name: "凛花 IP 检测器", sub: "14 源免密钥查 IP 干净度、真假家宽、黑名单与 AI 友好度", ver: "V1.5", state: "online", stateTxt: "在线可用", url: "https://poppypipopapolylrin-prog.github.io/rikka-ip/" },
+    { code: "RK-02", name: "防风控环境体检雷达", sub: "一键查国内/海外/IPv6 分流泄露、WebRTC 与时区穿帮", ver: "V1.5", state: "online", stateTxt: "在线可用", url: "https://poppypipopapolylrin-prog.github.io/rikka-ip/" },
+    { code: "RK-03", name: "凛花排队登记助手", sub: "群友提交信息互相不可见，管理员按时间先后处理与反馈", ver: "V1.1", state: "vps", stateTxt: "自建可用", url: "#arch" },
+    { code: "RK-04", name: "每日 AI 开源情报局", sub: "每天自动抓取 GitHub 爆火 AI 项目与圈内最新工具动态", ver: "筹备中", state: "standby", stateTxt: "敬请期待", url: "#arch" }
+  ];
+
+  // TextScrambleEngine (PDF Module 6)
+  const SCRAMBLE_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/_-+#";
+  function runScramble(el, target, durationMs) {
+    if (REDUCED) { el.textContent = target; return; }
+    const start = performance.now();
+    let frame = 0;
+    function tick(now) {
+      const p = Math.min(1, (now - start) / durationMs);
+      if (frame % 2 === 0 || p >= 1) {
+        let out = "";
+        for (let i = 0; i < target.length; i++) {
+          const thr = (i + 1) / target.length;
+          if (p >= thr || target[i] === " ") out += target[i];
+          else if (p >= thr - 0.35) out += SCRAMBLE_CHARS[Math.floor(Math.random() * SCRAMBLE_CHARS.length)];
+          else out += " ";
+        }
+        el.textContent = out;
+      }
+      frame++;
+      if (p < 1) requestAnimationFrame(tick);
+      else el.textContent = target;
+    }
+    requestAnimationFrame(tick);
+  }
+
+  // Render Departure Board
+  const board = document.getElementById("rkBoard");
+  const boardRows = [];
+  for (const r of ROUTES) {
+    const a = document.createElement("a");
+    a.className = "rk-board-row";
+    a.href = r.url;
+    if (r.url.startsWith("http")) { a.target = "_blank"; a.rel = "noopener"; }
+
+    const cCode = document.createElement("div"); cCode.className = "rk-route-code"; cCode.textContent = r.code;
+    const cName = document.createElement("div"); cName.className = "rk-route-name"; cName.textContent = r.name;
+    const cSub = document.createElement("div"); cSub.className = "rk-route-sub"; cSub.textContent = r.sub;
+    const cVer = document.createElement("div"); cVer.className = "rk-route-ver"; cVer.textContent = r.ver;
+    const cSt = document.createElement("div"); cSt.className = "rk-status";
+    const sq = document.createElement("span"); sq.className = "rk-sq " + (r.state === "online" ? "ok" : r.state === "vps" ? "vps" : "wait");
+    cSt.appendChild(sq);
+    cSt.appendChild(document.createTextNode(r.stateTxt));
+    const cGo = document.createElement("div"); cGo.className = "rk-go"; cGo.textContent = r.url.startsWith("http") ? "立即打开 ↗" : "查看说明 →";
+
+    a.appendChild(cCode); a.appendChild(cName); a.appendChild(cSub); a.appendChild(cVer); a.appendChild(cSt); a.appendChild(cGo);
+    board.appendChild(a);
+    boardRows.push({ row: a, nameEl: cName, target: r.name, done: false });
+  }
+
+  // IntersectionObserver for Board Flaps & Step Rules
+  const io = new IntersectionObserver(entries => {
+    for (const ent of entries) {
+      if (!ent.isIntersecting) continue;
+      if (ent.target.classList.contains("rk-board-row")) {
+        const idx = boardRows.findIndex(x => x.row === ent.target);
+        if (idx >= 0 && !boardRows[idx].done) {
+          boardRows[idx].done = true;
+          setTimeout(() => {
+            ent.target.classList.add("in");
+            runScramble(boardRows[idx].nameEl, boardRows[idx].target, 480);
+          }, idx * 85);
+        }
+      } else if (ent.target.classList.contains("rk-step-rule")) {
+        ent.target.classList.add("in");
+      }
+    }
+  }, { threshold: 0.15 });
+  boardRows.forEach(x => io.observe(x.row));
+  document.querySelectorAll(".rk-step-rule").forEach(el => io.observe(el));
+
+  // Scroll-linked Yellow Column Curtain
+  const finalSec = document.getElementById("rkFinal");
+  function updateScrollCurtain() {
+    const rect = finalSec.getBoundingClientRect();
+    const vh = window.innerHeight || 900;
+    const progress = Math.max(0, Math.min(1, (vh - rect.top) / (vh * 0.72)));
+    finalSec.style.setProperty("--rise", progress.toFixed(4));
+  }
+  window.addEventListener("scroll", updateScrollCurtain, { passive: true });
+  updateScrollCurtain();
+
+  // Critical Spring-Damper (PDF Section 2.2: k=220, c=28, m=1.0 -> zeta ~ 0.94)
+  class SpringDamper {
+    constructor(init = 0) { this.pos = init; this.vel = 0; this.target = init; this.k = 220; this.c = 28; }
+    update(dt) {
+      const clampedDt = Math.min(dt, 0.04);
+      const acc = -this.k * (this.pos - this.target) - this.c * this.vel;
+      this.vel += acc * clampedDt;
+      this.pos += this.vel * clampedDt;
+      return this.pos;
+    }
+  }
+
+  // =========================================================================
+  // HIGH-PRECISION 3D ARCHITECTURAL CLAY & MARCHING-SQUARES TOPOGRAPHY ENGINE
+  // =========================================================================
+  const canvas = document.getElementById("rk-canvas");
+  const ctx = canvas.getContext("2d");
+  const wpWrap = document.getElementById("rkWaypoints");
+
+  const CAM_STOPS = [
+    { code: "机位 01", label: "全局俯瞰 · 凛花数字工坊总览", yaw: 0.64, pitch: 0.54, dist: 14.0, ox: 1.75, oy: -0.95 },
+    { code: "机位 02", label: "核心塔台 · 多源 IP 体检与网络中枢", yaw: 0.22, pitch: 0.34, dist: 9.8, ox: 2.05, oy: -1.25 },
+    { code: "机位 03", label: "工具航线 · 一键直达全部免费工具", yaw: 1.12, pitch: 0.46, dist: 11.8, ox: 1.55, oy: -1.05 }
+  ];
+
+  // Build composite high-detail matte-clay architectural buildings (grouped per building for exact bottom-to-top rendering!)
+  const BUILDINGS = [];
+  function newBuilding(cx, cz, partsFn) {
+    const parts = [];
+    const api = {
+      box: (x, yBase, z, w, h, d, opts = {}) => parts.push({ type: "box", x, yBase, z, w, h, d, ...opts }),
+      octa: (x, yBase, z, r, h, opts = {}) => parts.push({ type: "octa", x, yBase, z, r, h, ...opts }),
+      mast: (x, yBase, z, h, beaconCol) => parts.push({ type: "mast", x, yBase, z, h, beaconCol })
+    };
+    partsFn(api);
+    parts.sort((a, b) => a.yBase - b.yBase);
+    BUILDINGS.push({ cx, cz, parts });
+  }
+
+  // 1. Central Command Spire (Node 01)
+  newBuilding(0, 0, b => {
+    b.octa(0, 0, 0, 1.55, 0.34);
+    b.box(0, 0.34, 0, 1.85, 0.44, 1.85, { louvers: 2 });
+    b.box(0, 0.78, 0, 1.48, 0.22, 1.48, { darkBand: true });
+    b.box(0, 1.00, 0, 1.62, 1.64, 1.62, { louvers: 6, cornerRibs: true });
+    b.box(0, 2.64, 0, 1.24, 0.18, 1.24, { darkBand: true });
+    b.octa(0, 2.82, 0, 1.08, 0.48, { accentRim: true, hero: true });
+    b.box(-0.22, 3.30, 0.12, 0.52, 0.32, 0.44, { louvers: 1 });
+    b.mast(0.32, 3.30, -0.25, 1.15, "#35CDF5");
+    b.mast(-0.36, 3.30, -0.30, 0.72, "#FFFA00");
+  });
+
+  // 2. Node 02 — Env Radar Array Station
+  newBuilding(2.85, -1.95, b => {
+    b.box(2.85, 0, -1.95, 2.05, 0.28, 1.75);
+    b.box(2.85, 0.28, -1.95, 1.42, 1.55, 1.18, { louvers: 5, cornerRibs: true });
+    b.box(2.85, 1.83, -1.95, 1.18, 0.16, 0.96, { darkBand: true });
+    b.box(2.85, 1.99, -1.95, 1.32, 0.42, 1.08, { cyanRim: true });
+    b.octa(2.85, 2.41, -1.95, 0.48, 0.24, { radarDish: true });
+    b.mast(3.25, 2.41, -2.2, 0.85, "#35CDF5");
+  });
+  newBuilding(3.95, -1.35, b => {
+    b.box(3.95, 0, -1.35, 0.78, 0.92, 0.95, { louvers: 3 });
+  });
+
+  // 3. Node 03 — Queue Desk Vault
+  newBuilding(-2.55, -1.55, b => {
+    b.box(-2.55, 0, -1.55, 1.88, 0.30, 1.88);
+    b.box(-2.55, 0.30, -1.55, 1.38, 1.18, 1.38, { louvers: 4, cornerRibs: true });
+    b.box(-2.55, 1.48, -1.55, 1.06, 0.16, 1.06, { darkBand: true });
+    b.box(-2.55, 1.64, -1.55, 1.18, 0.46, 1.18, { accentRim: true });
+    b.box(-2.92, 2.10, -1.38, 0.42, 0.26, 0.54);
+    b.mast(-2.22, 2.10, -1.78, 0.72, "#FFFA00");
+  });
+
+  // 4. Node 04 — AI Daily Radar Listening Outpost
+  newBuilding(-2.85, 2.15, b => {
+    b.box(-2.85, 0, 2.15, 1.82, 0.26, 1.48);
+    b.box(-2.85, 0.26, 2.15, 1.34, 0.98, 1.06, { louvers: 3 });
+    b.box(-2.85, 1.24, 2.15, 0.96, 0.36, 0.82, { redRim: true });
+    b.mast(-2.55, 1.60, 2.15, 0.88, "#FF5562");
+  });
+
+  // 5. Support Clusters, Skybridge & Concrete Runway
+  newBuilding(2.45, 2.25, b => {
+    b.box(2.45, 0, 2.25, 1.45, 0.25, 1.65);
+    b.box(2.45, 0.25, 2.25, 1.05, 1.28, 1.22, { louvers: 4 });
+    b.box(2.45, 1.53, 2.25, 0.78, 0.34, 0.86);
+  });
+  newBuilding(0.35, -3.55, b => {
+    b.box(0.35, 0, -3.55, 1.45, 0.24, 1.15);
+    b.box(0.35, 0.24, -3.55, 1.08, 1.24, 0.84, { louvers: 4 });
+    b.box(0.35, 1.48, -3.55, 0.65, 0.28, 0.55, { darkBand: true });
+  });
+  newBuilding(4.65, 0.45, b => {
+    b.box(4.65, 0, 0.45, 1.18, 0.22, 1.45);
+    b.box(4.65, 0.22, 0.45, 0.88, 1.05, 1.08, { louvers: 3 });
+  });
+  newBuilding(-4.45, -0.15, b => {
+    b.box(-4.45, 0, -0.15, 1.10, 0.22, 1.65);
+    b.box(-4.45, 0.22, -0.15, 0.78, 0.82, 1.22, { louvers: 2 });
+  });
+  newBuilding(1.42, -0.98, b => {
+    b.box(1.42, 1.18, -0.98, 1.65, 0.16, 0.32, { darkBand: true });
+  });
+  newBuilding(1.25, 3.35, b => {
+    b.box(1.25, 0.0, 3.35, 3.6, 0.10, 0.78, { runway: true });
+  });
+
+  const WAYPOINTS = [
+    { id: "wp1", code: "节点 01 · 在线", title: "凛花 IP 检测器 V1.5", state: "online", flip: 0, x: 0, y: 3.65, z: 0, url: "https://poppypipopapolylrin-prog.github.io/rikka-ip/" },
+    { id: "wp2", code: "节点 02 · 在线", title: "防风控环境体检雷达", state: "online", flip: 0, x: 2.85, y: 2.75, z: -1.95, url: "https://poppypipopapolylrin-prog.github.io/rikka-ip/" },
+    { id: "wp3", code: "节点 03 · 自建", title: "凛花排队登记助手", state: "vps", flip: 1, x: -2.55, y: 2.38, z: -1.55, url: "#routes" },
+    { id: "wp4", code: "节点 04 · 筹备", title: "每日 AI 开源情报局", state: "standby", flip: 1, x: -2.85, y: 1.85, z: 2.15, url: "#routes" }
+  ];
+
+  // Build Waypoint DOM elements
+  const wpNodes = WAYPOINTS.map(wp => {
+    const el = document.createElement("a");
+    el.className = "rk-wp";
+    el.href = wp.url;
+    if (wp.url.startsWith("http")) { el.target = "_blank"; el.rel = "noopener"; }
+    el.dataset.state = wp.state;
+    el.dataset.flip = String(wp.flip);
+
+    const dot = document.createElement("div"); dot.className = "rk-wp-dot";
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("class", "rk-wp-svg");
+    svg.setAttribute("viewBox", "0 0 56 44");
+    const p = document.createElementNS(ns, "path");
+    p.setAttribute("d", "M0.5 40 V22 L18 4.5 H48");
+    p.setAttribute("pathLength", "1");
+    svg.appendChild(p);
+
+    const card = document.createElement("div"); card.className = "rk-wp-card";
+    const code = document.createElement("div"); code.className = "rk-wp-code";
+    const sq = document.createElement("span"); sq.className = "rk-wp-sq";
+    code.appendChild(sq); code.appendChild(document.createTextNode(wp.code));
+    const title = document.createElement("div"); title.className = "rk-wp-title"; title.textContent = wp.title;
+    card.appendChild(code); card.appendChild(title);
+
+    el.appendChild(dot); el.appendChild(svg); el.appendChild(card);
+    wpWrap.appendChild(el);
+    return { wp, el };
+  });
+
+  // Procedural Topographic Heightfield + Precomputed Marching-Squares Contour Segments!
+  function elev(x, z) {
+    const r = Math.hypot(x, z);
+    const plateau = Math.exp(-r * r * 0.055) * 0.95;
+    const hill1 = Math.exp(-((x - 4.2) ** 2 + (z + 3.6) ** 2) * 0.09) * 1.45;
+    const hill2 = Math.exp(-((x + 4.8) ** 2 + (z - 3.2) ** 2) * 0.08) * 1.35;
+    const hill3 = Math.exp(-((x - 4.6) ** 2 + (z - 4.0) ** 2) * 0.11) * 1.1;
+    const wave = Math.sin(x * 0.36 + 0.5) * Math.cos(z * 0.34 - 0.4) * 0.42;
+    return plateau + hill1 + hill2 + hill3 + wave - 0.65;
+  }
+
+  // Precompute real Marching-Squares elevation isoline segments (runs once at boot, super fast!)
+  const CONTOUR_SEGMENTS = [];
+  (function buildContours() {
+    const N = 42, half = 8.6, step = (half * 2) / N;
+    const grid = [];
+    for (let i = 0; i <= N; i++) {
+      const row = [];
+      const x = -half + i * step;
+      for (let j = 0; j <= N; j++) {
+        const z = -half + j * step;
+        row.push(elev(x, z));
+      }
+      grid.push(row);
+    }
+    const levels = [-0.55, -0.35, -0.15, 0.05, 0.25, 0.45, 0.65, 0.85, 1.05, 1.25];
+    const interp = (a, b, va, vb, lv) => a + ((lv - va) / ((vb - va) || 1e-6)) * (b - a);
+    for (let li = 0; li < levels.length; li++) {
+      const lv = levels[li];
+      const major = li % 3 === 0;
+      const segs = [];
+      for (let i = 0; i < N; i++) {
+        const x0 = -half + i * step, x1 = x0 + step;
+        for (let j = 0; j < N; j++) {
+          const z0 = -half + j * step, z1 = z0 + step;
+          const v0 = grid[i][j], v1 = grid[i+1][j], v2 = grid[i+1][j+1], v3 = grid[i][j+1];
+          const pts = [];
+          if ((v0 < lv) !== (v1 < lv)) pts.push([interp(x0, x1, v0, v1, lv), z0]);
+          if ((v1 < lv) !== (v2 < lv)) pts.push([x1, interp(z0, z1, v1, v2, lv)]);
+          if ((v2 < lv) !== (v3 < lv)) pts.push([interp(x1, x0, v2, v3, lv), z1]);
+          if ((v3 < lv) !== (v0 < lv)) pts.push([x0, interp(z1, z0, v3, v0, lv)]);
+          if (pts.length === 2) {
+            segs.push([pts[0][0], lv * 0.48, pts[0][1], pts[1][0], lv * 0.48, pts[1][1]]);
+          } else if (pts.length === 4) {
+            segs.push([pts[0][0], lv * 0.48, pts[0][1], pts[1][0], lv * 0.48, pts[1][1]]);
+            segs.push([pts[2][0], lv * 0.48, pts[2][1], pts[3][0], lv * 0.48, pts[3][1]]);
+          }
+        }
+      }
+      CONTOUR_SEGMENTS.push({ lv, major, segs });
+    }
+  })();
+
+  // Camera Springs
+  const spYaw = new SpringDamper(CAM_STOPS[0].yaw);
+  const spPitch = new SpringDamper(CAM_STOPS[0].pitch);
+  const spDist = new SpringDamper(CAM_STOPS[0].dist);
+  const spOx = new SpringDamper(CAM_STOPS[0].ox);
+  const spOy = new SpringDamper(CAM_STOPS[0].oy);
+  const spMouseX = new SpringDamper(0);
+  const spMouseY = new SpringDamper(0);
+
+  let activeCam = 0;
+  let camPaused = false;
+  let storyTime = 0;
+  const STOP_DUR = 6.5;
+
+  function selectCam(idx) {
+    activeCam = idx % CAM_STOPS.length;
+    const st = CAM_STOPS[activeCam];
+    spYaw.target = st.yaw;
+    spPitch.target = st.pitch;
+    spDist.target = st.dist;
+    spOx.target = st.ox;
+    spOy.target = st.oy;
+    document.getElementById("stopCode").textContent = st.code;
+    document.getElementById("stopLabel").textContent = st.label;
+    document.querySelectorAll(".rk-cam-btn[data-cam]").forEach(b => b.classList.toggle("active", Number(b.dataset.cam) === activeCam));
+  }
+
+  document.querySelectorAll(".rk-cam-btn[data-cam]").forEach(b => {
+    b.addEventListener("click", () => { storyTime = 0; selectCam(Number(b.dataset.cam)); });
+  });
+  document.getElementById("btnCamPause").addEventListener("click", e => {
+    camPaused = !camPaused;
+    e.currentTarget.textContent = camPaused ? "继续运镜" : "暂停运镜";
+    e.currentTarget.classList.toggle("active", camPaused);
+  });
+
+  window.addEventListener("mousemove", e => {
+    if (REDUCED) return;
+    const nx = (e.clientX / window.innerWidth - 0.5) * 2;
+    const ny = (e.clientY / window.innerHeight - 0.5) * 2;
+    spMouseX.target = nx * 0.055;
+    spMouseY.target = ny * 0.04;
+  }, { passive: true });
+
+  // Resize Handler
+  let cw = 1440, ch = 900, dpr = 1;
+  function resizeCanvas() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = canvas.getBoundingClientRect();
+    cw = Math.max(320, rect.width);
+    ch = Math.max(400, rect.height);
+    canvas.width = Math.round(cw * dpr);
+    canvas.height = Math.round(ch * dpr);
+  }
+  window.addEventListener("resize", resizeCanvas);
+  resizeCanvas();
+
+  function project(wx, wy, wz, yaw, pitch, dist, ox, oy) {
+    const cy = Math.cos(yaw), sy = Math.sin(yaw);
+    const rx = wx * cy - wz * sy;
+    const rz = wx * sy + wz * cy;
+    const cp = Math.cos(pitch), sp = Math.sin(pitch);
+    const ry = wy * cp + rz * sp;
+    const rz2 = -wy * sp + rz * cp + dist;
+    if (rz2 <= 0.5) return null;
+    const fov = Math.min(cw, ch) * 1.18;
+    const sx = cw * 0.52 + (rx + ox) * (fov / rz2);
+    const sy2 = ch * 0.52 - (ry + oy) * (fov / rz2);
+    return { x: sx, y: sy2, z: rz2 };
+  }
+
+  // Physical Lambert directional matte-clay shading
+  const SUN = { x: 0.58, y: 0.76, z: 0.30 };
+  function clayColor(nx, ny, nz, dark, darkBand) {
+    const ndl = Math.max(0, nx * SUN.x + ny * SUN.y + nz * SUN.z);
+    if (darkBand) {
+      const v = dark ? Math.round(22 + ndl * 24) : Math.round(52 + ndl * 34);
+      return `rgb(${v},${v + 2},${v + 5})`;
+    }
+    if (dark) {
+      // Crisp cool-gray architectural clay (matches Endfield L3 Matte Clay)
+      const r = Math.round(48 + ndl * 172);
+      const g = Math.round(53 + ndl * 175);
+      const b = Math.round(62 + ndl * 178);
+      return `rgb(${r},${g},${b})`;
+    } else {
+      const r = Math.round(162 + ndl * 93);
+      const g = Math.round(168 + ndl * 87);
+      const b = Math.round(176 + ndl * 79);
+      return `rgb(${r},${g},${b})`;
+    }
+  }
+
+  function drawDetailedBox(m, grow, yaw, pitch, dist, ox, oy, dark, elapsed) {
+    const y0 = m.yBase * grow;
+    const y1 = (m.yBase + m.h) * grow;
+    const x0 = m.x - m.w / 2, x1 = m.x + m.w / 2;
+    const z0 = m.z - m.d / 2, z1 = m.z + m.d / 2;
+
+    // Ground contact AO shadow only for ground-touching plinths
+    if (m.yBase === 0) {
+      const sh = [[x0,0,z0],[x1,0,z0],[x1,0,z1],[x0,0,z1]].map(c => project(c[0] + 0.22, 0.005, c[2] + 0.22, yaw, pitch, dist, ox, oy));
+      if (sh.every(Boolean)) {
+        ctx.beginPath();
+        ctx.moveTo(sh[0].x, sh[0].y);
+        for (let k = 1; k < 4; k++) ctx.lineTo(sh[k].x, sh[k].y);
+        ctx.closePath();
+        ctx.fillStyle = dark ? "rgba(0,0,0,0.48)" : "rgba(17,19,23,0.13)";
+        ctx.fill();
+      }
+    }
+
+    const raw = [
+      [x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1],
+      [x0,y1,z0],[x1,y1,z0],[x1,y1,z1],[x0,y1,z1]
+    ];
+    const c = raw.map(v => project(v[0], v[1], v[2], yaw, pitch, dist, ox, oy));
+    if (c.some(p => !p)) return;
+
+    const walls = [
+      { idx: [0,1,5,4], n: [0,0,-1] },
+      { idx: [1,2,6,5], n: [1,0,0] },
+      { idx: [2,3,7,6], n: [0,0,1] },
+      { idx: [3,0,4,7], n: [-1,0,0] }
+    ];
+    const edgeCol = dark ? "rgba(255,255,255,0.22)" : "rgba(17,19,23,0.34)";
+    const louverCol = dark ? "rgba(14,16,19,0.42)" : "rgba(17,19,23,0.18)";
+
+    for (const f of walls) {
+      const p0 = c[f.idx[0]], p1 = c[f.idx[1]], p2 = c[f.idx[2]];
+      if ((p1.x - p0.x) * (p2.y - p0.y) - (p1.y - p0.y) * (p2.x - p0.x) >= 0) continue;
+      ctx.beginPath();
+      ctx.moveTo(p0.x, p0.y);
+      for (let k = 1; k < 4; k++) ctx.lineTo(c[f.idx[k]].x, c[f.idx[k]].y);
+      ctx.closePath();
+      ctx.fillStyle = clayColor(f.n[0], f.n[1], f.n[2], dark, m.darkBand);
+      ctx.fill();
+      ctx.strokeStyle = edgeCol;
+      ctx.lineWidth = 0.7;
+      ctx.stroke();
+
+      // Etched architectural floor louvers / window slits on tall walls
+      if (m.louvers && m.louvers > 0) {
+        const a0 = raw[f.idx[0]], a1 = raw[f.idx[1]], b0 = raw[f.idx[3]], b1 = raw[f.idx[2]];
+        ctx.strokeStyle = louverCol;
+        ctx.lineWidth = 0.85;
+        for (let lv = 1; lv <= m.louvers; lv++) {
+          const frac = lv / (m.louvers + 1);
+          const lx0 = a0[0] + (b0[0] - a0[0]) * frac, ly0 = a0[1] + (b0[1] - a0[1]) * frac, lz0 = a0[2] + (b0[2] - a0[2]) * frac;
+          const lx1 = a1[0] + (b1[0] - a1[0]) * frac, ly1 = a1[1] + (b1[1] - a1[1]) * frac, lz1 = a1[2] + (b1[2] - a1[2]) * frac;
+          const lp0 = project(lx0, ly0, lz0, yaw, pitch, dist, ox, oy);
+          const lp1 = project(lx1, ly1, lz1, yaw, pitch, dist, ox, oy);
+          if (lp0 && lp1) {
+            ctx.beginPath(); ctx.moveTo(lp0.x, lp0.y); ctx.lineTo(lp1.x, lp1.y); ctx.stroke();
+          }
+        }
+      }
+      // Vertical structural pilaster ribs
+      if (m.cornerRibs) {
+        const a0 = raw[f.idx[0]], a1 = raw[f.idx[1]], b0 = raw[f.idx[3]], b1 = raw[f.idx[2]];
+        ctx.strokeStyle = dark ? "rgba(255,255,255,0.12)" : "rgba(17,19,23,0.14)";
+        ctx.lineWidth = 0.7;
+        for (const u of [0.22, 0.78]) {
+          const pb = project(a0[0] + (a1[0] - a0[0]) * u, a0[1], a0[2] + (a1[2] - a0[2]) * u, yaw, pitch, dist, ox, oy);
+          const pt = project(b0[0] + (b1[0] - b0[0]) * u, b0[1], b0[2] + (b1[2] - b0[2]) * u, yaw, pitch, dist, ox, oy);
+          if (pb && pt) { ctx.beginPath(); ctx.moveTo(pb.x, pb.y); ctx.lineTo(pt.x, pt.y); ctx.stroke(); }
+        }
+      }
+    }
+
+    // Matte Clay Top Cap
+    ctx.beginPath();
+    ctx.moveTo(c[4].x, c[4].y); ctx.lineTo(c[5].x, c[5].y); ctx.lineTo(c[6].x, c[6].y); ctx.lineTo(c[7].x, c[7].y);
+    ctx.closePath();
+    ctx.fillStyle = clayColor(0, 1, 0, dark, m.darkBand);
+    ctx.fill();
+    ctx.strokeStyle = m.accentRim ? "#FFFA00" : m.cyanRim ? "#35CDF5" : m.redRim ? "#FF5562" : edgeCol;
+    ctx.lineWidth = (m.accentRim || m.cyanRim || m.redRim) ? 1.5 : 0.75;
+    ctx.stroke();
+
+    // Runway centerline dashes & approach lights
+    if (m.runway) {
+      const pL = project(x0 + 0.25, y1 + 0.01, m.z, yaw, pitch, dist, ox, oy);
+      const pR = project(x1 - 0.25, y1 + 0.01, m.z, yaw, pitch, dist, ox, oy);
+      if (pL && pR) {
+        ctx.save();
+        ctx.setLineDash([6, 6]);
+        ctx.strokeStyle = dark ? "#FFFA00" : "#111317";
+        ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.moveTo(pL.x, pL.y); ctx.lineTo(pR.x, pR.y); ctx.stroke();
+        ctx.restore();
+      }
+      // Blinking approach LEDs along runway edge
+      const blink = Math.floor(elapsed * 4) % 4;
+      for (let i = 0; i < 4; i++) {
+        const lx = x0 + 0.4 + (x1 - x0 - 0.8) * (i / 3);
+        const lp = project(lx, y1 + 0.02, z1 - 0.06, yaw, pitch, dist, ox, oy);
+        if (lp) {
+          ctx.fillStyle = i === blink ? "#FFFA00" : (dark ? "rgba(53,205,245,0.55)" : "rgba(0,136,173,0.65)");
+          ctx.fillRect(lp.x - 1.5, lp.y - 1.5, 3, 3);
+        }
+      }
+    }
+  }
+
+  function drawOctaPrism(m, grow, yaw, pitch, dist, ox, oy, dark, elapsed) {
+    const y0 = m.yBase * grow;
+    const y1 = (m.yBase + m.h) * grow;
+    const sides = 8;
+    const bot = [], top = [], rawB = [], rawT = [];
+    for (let i = 0; i < sides; i++) {
+      const a = (i / sides) * Math.PI * 2 + Math.PI / 8;
+      const vx = m.x + Math.cos(a) * m.r, vz = m.z + Math.sin(a) * m.r;
+      rawB.push([vx, y0, vz]); rawT.push([vx, y1, vz]);
+      const pb = project(vx, y0, vz, yaw, pitch, dist, ox, oy);
+      const pt = project(vx, y1, vz, yaw, pitch, dist, ox, oy);
+      if (!pb || !pt) return;
+      bot.push(pb); top.push(pt);
+    }
+    const edgeCol = dark ? "rgba(255,255,255,0.22)" : "rgba(17,19,23,0.34)";
+    for (let i = 0; i < sides; i++) {
+      const ni = (i + 1) % sides;
+      const p0 = bot[i], p1 = bot[ni], p2 = top[ni], p3 = top[i];
+      if ((p1.x - p0.x) * (p2.y - p0.y) - (p1.y - p0.y) * (p2.x - p0.x) >= 0) continue;
+      const ang = ((i + 0.5) / sides) * Math.PI * 2 + Math.PI / 8;
+      ctx.beginPath();
+      ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.lineTo(p3.x, p3.y);
+      ctx.closePath();
+      ctx.fillStyle = clayColor(Math.cos(ang), 0, Math.sin(ang), dark, m.darkBand);
+      ctx.fill();
+      ctx.strokeStyle = edgeCol;
+      ctx.lineWidth = 0.7;
+      ctx.stroke();
+    }
+    // Octagonal roof cap
+    ctx.beginPath();
+    ctx.moveTo(top[0].x, top[0].y);
+    for (let i = 1; i < sides; i++) ctx.lineTo(top[i].x, top[i].y);
+    ctx.closePath();
+    ctx.fillStyle = clayColor(0, 1, 0, dark, m.darkBand);
+    ctx.fill();
+    ctx.strokeStyle = m.accentRim ? "#FFFA00" : edgeCol;
+    ctx.lineWidth = m.accentRim ? 1.8 : 0.75;
+    ctx.stroke();
+
+    // Inner helipad/command ring on hero deck
+    if (m.hero) {
+      ctx.beginPath();
+      for (let i = 0; i <= 16; i++) {
+        const a = (i / 16) * Math.PI * 2;
+        const p = project(m.x + Math.cos(a) * m.r * 0.62, y1 + 0.01, m.z + Math.sin(a) * m.r * 0.62, yaw, pitch, dist, ox, oy);
+        if (!p) continue;
+        if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+      }
+      ctx.strokeStyle = dark ? "rgba(255,250,0,0.7)" : "rgba(17,19,23,0.45)";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+    // Rotating tactical radar dish bar on top
+    if (m.radarDish) {
+      const a = elapsed * 1.4;
+      const d1 = project(m.x + Math.cos(a) * 0.42, y1 + 0.24, m.z + Math.sin(a) * 0.42, yaw, pitch, dist, ox, oy);
+      const d2 = project(m.x - Math.cos(a) * 0.42, y1 + 0.24, m.z - Math.sin(a) * 0.42, yaw, pitch, dist, ox, oy);
+      const dc = project(m.x, y1, m.z, yaw, pitch, dist, ox, oy);
+      const dt = project(m.x, y1 + 0.24, m.z, yaw, pitch, dist, ox, oy);
+      if (dc && dt && d1 && d2) {
+        ctx.strokeStyle = dark ? "#FFFFFF" : "#111317";
+        ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.moveTo(dc.x, dc.y); ctx.lineTo(dt.x, dt.y); ctx.stroke();
+        ctx.strokeStyle = "#35CDF5";
+        ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.moveTo(d1.x, d1.y); ctx.lineTo(d2.x, d2.y); ctx.stroke();
+      }
+    }
+  }
+
+  function drawMast(m, grow, yaw, pitch, dist, ox, oy, dark, elapsed) {
+    const pb = project(m.x, m.yBase * grow, m.z, yaw, pitch, dist, ox, oy);
+    const pt = project(m.x, (m.yBase + m.h) * grow, m.z, yaw, pitch, dist, ox, oy);
+    if (!pb || !pt) return;
+    ctx.strokeStyle = dark ? "rgba(241,242,242,0.72)" : "rgba(17,19,23,0.72)";
+    ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(pb.x, pb.y); ctx.lineTo(pt.x, pt.y); ctx.stroke();
+    // Crossbar
+    const pm = project(m.x, (m.yBase + m.h * 0.65) * grow, m.z, yaw, pitch, dist, ox, oy);
+    if (pm) {
+      ctx.beginPath(); ctx.moveTo(pm.x - 5, pm.y); ctx.lineTo(pm.x + 5, pm.y); ctx.stroke();
+    }
+    const pulse = 0.45 + 0.55 * Math.sin(elapsed * 5 + m.x * 2);
+    ctx.fillStyle = m.beaconCol || "#FFFA00";
+    ctx.globalAlpha = pulse;
+    ctx.fillRect(pt.x - 2.2, pt.y - 2.2, 4.4, 4.4);
+    ctx.globalAlpha = 1;
+  }
+
+  let startTime = performance.now();
+  let lastT = startTime;
+
+  function render3D(now) {
+    const dt = (now - lastT) / 1000;
+    lastT = now;
+    const elapsed = (now - startTime) / 1000;
+    const dark = document.documentElement.classList.contains("dark");
+
+    if (!camPaused && !REDUCED) {
+      storyTime += dt;
+      if (storyTime >= STOP_DUR) {
+        storyTime = 0;
+        selectCam(activeCam + 1);
+      }
+      document.getElementById("storyBar").style.setProperty("--story", ((activeCam + storyTime / STOP_DUR) / CAM_STOPS.length).toFixed(4));
+    }
+
+    const yaw = spYaw.update(dt) + spMouseX.update(dt);
+    const pitch = spPitch.update(dt) + spMouseY.update(dt);
+    const dist = spDist.update(dt);
+    const ox = spOx.update(dt);
+    const oy = spOy.update(dt);
+
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = dark ? "#101215" : "#EBECED";
+    ctx.fillRect(0, 0, cw, ch);
+
+    // 1. Subtle Architectural Blueprint Reference Grid (Ultra-fine)
+    const gridN = 16, span = 16, step = span / gridN;
+    ctx.strokeStyle = dark ? "rgba(255,255,255,0.038)" : "rgba(17,19,23,0.05)";
+    ctx.lineWidth = 0.8;
+    for (let i = -gridN / 2; i <= gridN / 2; i++) {
+      const a1 = project(i * step, -0.02, -span / 2, yaw, pitch, dist, ox, oy);
+      const a2 = project(i * step, -0.02, span / 2, yaw, pitch, dist, ox, oy);
+      if (a1 && a2) { ctx.beginPath(); ctx.moveTo(a1.x, a1.y); ctx.lineTo(a2.x, a2.y); ctx.stroke(); }
+      const b1 = project(-span / 2, -0.02, i * step, yaw, pitch, dist, ox, oy);
+      const b2 = project(span / 2, -0.02, i * step, yaw, pitch, dist, ox, oy);
+      if (b1 && b2) { ctx.beginPath(); ctx.moveTo(b1.x, b1.y); ctx.lineTo(b2.x, b2.y); ctx.stroke(); }
+    }
+
+    // 2. Real Marching-Squares Procedural Topographic Contour Isolines (PDF Module 3!)
+    const sweepAngle = (elapsed * 0.68) % (Math.PI * 2);
+    for (const band of CONTOUR_SEGMENTS) {
+      ctx.beginPath();
+      for (const s of band.segs) {
+        const p0 = project(s[0], s[1], s[2], yaw, pitch, dist, ox, oy);
+        const p1 = project(s[3], s[4], s[5], yaw, pitch, dist, ox, oy);
+        if (!p0 || !p1) continue;
+        ctx.moveTo(p0.x, p0.y);
+        ctx.lineTo(p1.x, p1.y);
+      }
+      if (band.major) {
+        ctx.strokeStyle = dark ? "rgba(255,255,255,0.17)" : "rgba(17,19,23,0.22)";
+        ctx.lineWidth = 1.05;
+      } else {
+        ctx.strokeStyle = dark ? "rgba(255,255,255,0.08)" : "rgba(17,19,23,0.10)";
+        ctx.lineWidth = 0.75;
+      }
+      ctx.stroke();
+    }
+
+    // 3. Polar Radar Rings, Degree Ticks & Signal-Yellow Sweep Beam
+    const ringRadii = [2.2, 4.3, 6.5, 8.6];
+    for (let ri = 0; ri < ringRadii.length; ri++) {
+      const r = ringRadii[ri];
+      ctx.beginPath();
+      for (let a = 0; a <= 84; a++) {
+        const ang = (a / 84) * Math.PI * 2;
+        const pt = project(Math.cos(ang) * r, 0.015, Math.sin(ang) * r, yaw, pitch, dist, ox, oy);
+        if (!pt) continue;
+        if (a === 0) ctx.moveTo(pt.x, pt.y); else ctx.lineTo(pt.x, pt.y);
+      }
+      ctx.strokeStyle = ri === 1 ? (dark ? "rgba(255,250,0,0.48)" : "rgba(17,19,23,0.32)") : (dark ? "rgba(255,255,255,0.11)" : "rgba(17,19,23,0.13)");
+      ctx.lineWidth = ri === 1 ? 1.25 : 0.85;
+      ctx.stroke();
+    }
+    // Compass ticks on ring 1
+    ctx.strokeStyle = dark ? "rgba(255,250,0,0.55)" : "rgba(17,19,23,0.45)";
+    ctx.lineWidth = 1;
+    for (let deg = 0; deg < 36; deg++) {
+      const ang = (deg / 36) * Math.PI * 2;
+      const rIn = deg % 3 === 0 ? 4.08 : 4.20;
+      const p1 = project(Math.cos(ang) * rIn, 0.02, Math.sin(ang) * rIn, yaw, pitch, dist, ox, oy);
+      const p2 = project(Math.cos(ang) * 4.34, 0.02, Math.sin(ang) * 4.34, yaw, pitch, dist, ox, oy);
+      if (p1 && p2) { ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke(); }
+    }
+    const originP = project(0, 0.03, 0, yaw, pitch, dist, ox, oy);
+    if (originP) {
+      for (let s = 0; s < 16; s++) {
+        const ang = sweepAngle - s * 0.038;
+        const tip = project(Math.cos(ang) * 8.2, 0.03, Math.sin(ang) * 8.2, yaw, pitch, dist, ox, oy);
+        if (!tip) continue;
+        const alpha = (1 - s / 16) * (dark ? 0.38 : 0.20);
+        ctx.beginPath(); ctx.moveTo(originP.x, originP.y); ctx.lineTo(tip.x, tip.y);
+        ctx.strokeStyle = dark ? `rgba(255,250,0,${alpha.toFixed(3)})` : `rgba(17,19,23,${alpha.toFixed(3)})`;
+        ctx.lineWidth = s === 0 ? 1.8 : 1.0;
+        ctx.stroke();
+      }
+    }
+
+    // 4. Depth-Sorted Building Clusters (furthest building first, strict bottom-to-top inside each building!)
+    const grow = REDUCED ? 1 : Math.min(1, 1 - Math.exp(-elapsed * 3.4));
+    const cy = Math.cos(yaw), sy = Math.sin(yaw);
+    const sortedBuildings = BUILDINGS.map(bld => {
+      const rz = bld.cx * sy + bld.cz * cy;
+      return { bld, rz };
+    }).sort((a, b) => b.rz - a.rz);
+
+    for (const { bld } of sortedBuildings) {
+      for (const m of bld.parts) {
+        if (m.type === "box") drawDetailedBox(m, grow, yaw, pitch, dist, ox, oy, dark, elapsed);
+        else if (m.type === "octa") drawOctaPrism(m, grow, yaw, pitch, dist, ox, oy, dark, elapsed);
+        else if (m.type === "mast") drawMast(m, grow, yaw, pitch, dist, ox, oy, dark, elapsed);
+      }
+    }
+
+    // 5. Multi-Strand Fiber-Optic Signal Corridors + Oriented Delta Shuttles (PDF Module 4)
+    const arcs = [
+      { to: [2.85, 2.55, -1.95], col: dark ? "#35CDF5" : "#0088AD", speed: 0.44, off: 0.0 },
+      { to: [-2.55, 2.15, -1.55], col: dark ? "#FFFA00" : "#111317", speed: 0.39, off: 0.33 },
+      { to: [-2.85, 1.65, 2.15], col: dark ? "#FF5562" : "#EC3140", speed: 0.36, off: 0.66 },
+      { to: [2.45, 1.85, 2.25], col: dark ? "#FFFFFF" : "#111317", speed: 0.48, off: 0.18 }
+    ];
+    for (const arc of arcs) {
+      // Draw 3 delicate parallel fiber strands per corridor
+      for (const strand of [-0.12, 0, 0.12]) {
+        ctx.beginPath();
+        let started = false;
+        for (let s = 0; s <= 30; s++) {
+          const t = s / 30;
+          const wx = arc.to[0] * t + strand * Math.sin(t * Math.PI);
+          const wz = arc.to[2] * t - strand * Math.sin(t * Math.PI);
+          const wy = (3.45 * (1 - t) + arc.to[1] * t + Math.sin(t * Math.PI) * (2.05 + strand * 1.4)) * grow;
+          const pt = project(wx, wy, wz, yaw, pitch, dist, ox, oy);
+          if (!pt) continue;
+          if (!started) { ctx.moveTo(pt.x, pt.y); started = true; } else ctx.lineTo(pt.x, pt.y);
+        }
+        ctx.strokeStyle = strand === 0 ? (dark ? "rgba(255,255,255,0.22)" : "rgba(17,19,23,0.24)") : (dark ? "rgba(255,255,255,0.08)" : "rgba(17,19,23,0.09)");
+        ctx.lineWidth = strand === 0 ? 1.05 : 0.7;
+        ctx.stroke();
+      }
+      // Illuminated pulse tail + oriented delta shuttle along primary strand
+      const head = (elapsed * arc.speed + arc.off) % 1;
+      ctx.beginPath();
+      let started = false;
+      for (let k = 0; k <= 8; k++) {
+        const t = Math.max(0, head - (8 - k) * 0.018);
+        const pt = project(arc.to[0] * t, (3.45 * (1 - t) + arc.to[1] * t + Math.sin(t * Math.PI) * 2.05) * grow, arc.to[2] * t, yaw, pitch, dist, ox, oy);
+        if (!pt) continue;
+        if (!started) { ctx.moveTo(pt.x, pt.y); started = true; } else ctx.lineTo(pt.x, pt.y);
+      }
+      ctx.strokeStyle = arc.col;
+      ctx.lineWidth = 2.0;
+      ctx.stroke();
+
+      const tPrev = Math.max(0, head - 0.02);
+      const pPrev = project(arc.to[0] * tPrev, (3.45 * (1 - tPrev) + arc.to[1] * tPrev + Math.sin(tPrev * Math.PI) * 2.05) * grow, arc.to[2] * tPrev, yaw, pitch, dist, ox, oy);
+      const pHead = project(arc.to[0] * head, (3.45 * (1 - head) + arc.to[1] * head + Math.sin(head * Math.PI) * 2.05) * grow, arc.to[2] * head, yaw, pitch, dist, ox, oy);
+      if (pPrev && pHead) {
+        const ang = Math.atan2(pHead.y - pPrev.y, pHead.x - pPrev.x);
+        ctx.save();
+        ctx.translate(pHead.x, pHead.y);
+        ctx.rotate(ang);
+        ctx.fillStyle = arc.col;
+        ctx.beginPath();
+        ctx.moveTo(7, 0); ctx.lineTo(-5, -3.5); ctx.lineTo(-2.5, 0); ctx.lineTo(-5, 3.5);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    // 6. Update 3D-to-2D Projected Waypoint Callouts
+    for (const { wp, el } of wpNodes) {
+      const pt = project(wp.x, wp.y * grow, wp.z, yaw, pitch, dist, ox, oy);
+      if (pt && pt.x > 40 && pt.x < cw - 40 && pt.y > 70 && pt.y < ch - 110) {
+        el.style.opacity = "1";
+        el.style.transform = `translate3d(${Math.round(pt.x)}px, ${Math.round(pt.y)}px, 0px)`;
+      } else {
+        el.style.opacity = "0";
+      }
+    }
+
+    requestAnimationFrame(render3D);
+  }
+  requestAnimationFrame(render3D);
+
+  // Dual-Track Hanning-Windowed Oscilloscope (PDF Module 5)
+  const oscCanvas = document.getElementById("rk-osc");
+  const oscCtx = oscCanvas.getContext("2d");
+  function renderOsc(now) {
+    const rect = oscCanvas.getBoundingClientRect();
+    if (rect.width > 10) {
+      const w = Math.round(rect.width), h = Math.round(rect.height);
+      if (oscCanvas.width !== w * 2 || oscCanvas.height !== h * 2) {
+        oscCanvas.width = w * 2; oscCanvas.height = h * 2;
+      }
+      oscCtx.setTransform(2, 0, 0, 2, 0, 0);
+      const dark = document.documentElement.classList.contains("dark");
+      oscCtx.fillStyle = dark ? "#101215" : "#EBECED";
+      oscCtx.fillRect(0, 0, w, h);
+
+      // Subtle grid
+      oscCtx.strokeStyle = dark ? "rgba(255,255,255,0.06)" : "rgba(17,19,23,0.08)";
+      oscCtx.lineWidth = 1;
+      oscCtx.beginPath();
+      oscCtx.moveTo(0, h / 2); oscCtx.lineTo(w, h / 2);
+      for (let gx = 40; gx < w; gx += 40) { oscCtx.moveTo(gx, 0); oscCtx.lineTo(gx, h); }
+      oscCtx.stroke();
+
+      const t = now * 0.004;
+      const N = 160;
+      for (const track of [{ dir: 1, col: dark ? "#35CDF5" : "#0088AD" }, { dir: -1, col: dark ? "rgba(255,250,0,0.85)" : "#111317" }]) {
+        oscCtx.beginPath();
+        for (let n = 0; n < N; n++) {
+          const u = n / (N - 1);
+          const hanning = 0.5 * (1 - Math.cos((2 * Math.PI * n) / (N - 1)));
+          const sig = (Math.sin(u * 26 + t * 1.8) * 0.52 + Math.sin(u * 54 - t * 3.1) * 0.28 + Math.cos(u * 13 + t) * 0.2) * hanning;
+          const x = u * w;
+          const y = h / 2 + sig * (h * 0.38) * track.dir;
+          if (n === 0) oscCtx.moveTo(x, y); else oscCtx.lineTo(x, y);
+        }
+        oscCtx.strokeStyle = track.col;
+        oscCtx.lineWidth = 1.5;
+        oscCtx.stroke();
+      }
+    }
+    requestAnimationFrame(renderOsc);
+  }
+  requestAnimationFrame(renderOsc);
+
+  // Plate Tabs
+  document.querySelectorAll(".rk-ptab").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".rk-ptab").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      const k = btn.dataset.ptab;
+      document.getElementById("paneOsc").classList.toggle("hidden", k !== "osc");
+      document.getElementById("paneDns").classList.toggle("hidden", k !== "dns");
+    });
+  });
+
+  // Theme Toggle
+  const btnTheme = document.getElementById("btnTheme");
+  btnTheme.addEventListener("click", () => {
+    const isDark = document.documentElement.classList.toggle("dark");
+    btnTheme.textContent = isDark ? "浅色模式" : "深色模式";
+  });
+
+  // 1-Frame Polarity Invert Pulse (PDF Module 1)
+  document.getElementById("btnInvertPulse").addEventListener("click", () => {
+    if (REDUCED) return;
+    document.body.classList.add("rk-invert");
+    setTimeout(() => document.body.classList.remove("rk-invert"), 65);
+  });
+
+  // Copy Domain
+  document.getElementById("btnCopyDomain").addEventListener("click", async e => {
+    const btn = e.currentTarget;
+    try { await navigator.clipboard.writeText("https://poppypipopapolylrin-prog.github.io/"); } catch (_) {}
+    const tag = btn.lastElementChild;
+    tag.textContent = "已复制";
+    setTimeout(() => { tag.textContent = "复制"; }, 1400);
+  });
+
+  // Fast Boot Sequence -> Giant Slate -> Title Block Wipe
+  const bootEl = document.getElementById("rk-boot");
+  const bootPct = document.getElementById("bootPct");
+  const bootBar = document.getElementById("bootBar");
+  let pct = 0;
+  function stepBoot() {
+    pct = Math.min(100, pct + (REDUCED ? 100 : 14));
+    bootPct.textContent = String(pct).padStart(3, "0") + "%";
+    bootBar.style.width = pct + "%";
+    if (pct < 100) setTimeout(stepBoot, 36);
+    else {
+      setTimeout(() => {
+        bootEl.classList.add("done");
+        document.getElementById("rkSlate").classList.add("show");
+        document.getElementById("heroTitle1").classList.add("run");
+        setTimeout(() => document.getElementById("heroTitle2").classList.add("run"), 90);
+      }, 90);
+    }
+  }
+  stepBoot();
+})();
+</script>
+</body>
+</html>
