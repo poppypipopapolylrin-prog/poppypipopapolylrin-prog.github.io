@@ -1062,7 +1062,7 @@ html.dark .rk-ptab.active {
   <div class="rk-dock">
     <div class="rk-dock-cell">
       <div class="rk-dock-k">收录工具数量</div>
-      <div class="rk-dock-v">04 <span class="rk-dock-unit">款实用工具</span></div>
+      <div class="rk-dock-v">05 <span class="rk-dock-unit">款实用工具</span></div>
     </div>
     <div class="rk-dock-cell">
       <div class="rk-dock-k">免密钥公开情报源</div>
@@ -1234,12 +1234,13 @@ https://github.com/poppypipopapolylrin-prog/rikka-ip</pre>
     }
   })();
 
-  // Route Data (纯中文通俗易懂)
+  // Route Data (纯中文通俗易懂，RK-05 Secret Base 保持私密不写业务关键词)
   const ROUTES = [
     { code: "RK-01", name: "凛花 IP 检测器", sub: "14 源免密钥查 IP 干净度、真假家宽、黑名单与 AI 友好度", ver: "V1.5", state: "online", stateTxt: "在线可用", url: "https://poppypipopapolylrin-prog.github.io/rikka-ip/" },
     { code: "RK-02", name: "防风控环境体检雷达", sub: "一键查国内/海外/IPv6 分流泄露、WebRTC 与时区穿帮", ver: "V1.5", state: "online", stateTxt: "在线可用", url: "https://poppypipopapolylrin-prog.github.io/rikka-ip/" },
-    { code: "RK-03", name: "凛花排队登记助手", sub: "群友提交信息互相不可见，管理员按时间先后处理与反馈", ver: "V1.1", state: "vps", stateTxt: "自建可用", url: "#arch" },
-    { code: "RK-04", name: "每日 AI 开源情报局", sub: "每天 08:00/16:00/00:00 自动抓取 GitHub 爆火 AI、模型与大厂动态", ver: "V1.0", state: "online", stateTxt: "在线可用", url: "https://poppypipopapolylrin-prog.github.io/rikka-ai-radar/" }
+    { code: "RK-03", name: "凛花排队登记助手", sub: "群友提交信息互相不可见，管理员按时间先后处理与反馈", ver: "V1.1", state: "online", stateTxt: "在线可用", url: "https://queue.rikkaovo.localhost.cc/" },
+    { code: "RK-04", name: "每日 AI 开源情报局", sub: "每天 08:00/16:00/00:00 自动抓取 GitHub 爆火 AI、模型与大厂动态", ver: "V1.0", state: "online", stateTxt: "在线可用", url: "https://poppypipopapolylrin-prog.github.io/rikka-ai-radar/" },
+    { code: "RK-05", name: "Secret Base", sub: "内部专属私密终端 · 仅限受邀好友凭口令解锁访问", ver: "V1.0", state: "vps", stateTxt: "加密锁定", url: "https://queue.rikkaovo.localhost.cc/secret-base/" }
   ];
 
   // TextScrambleEngine (PDF Module 6)
@@ -1435,7 +1436,7 @@ https://github.com/poppypipopapolylrin-prog/rikka-ip</pre>
   const WAYPOINTS = [
     { id: "wp1", code: "节点 01 · 在线", title: "凛花 IP 检测器 V1.5", state: "online", flip: 0, x: 0, y: 3.65, z: 0, url: "https://poppypipopapolylrin-prog.github.io/rikka-ip/" },
     { id: "wp2", code: "节点 02 · 在线", title: "防风控环境体检雷达", state: "online", flip: 0, x: 2.85, y: 2.75, z: -1.95, url: "https://poppypipopapolylrin-prog.github.io/rikka-ip/" },
-    { id: "wp3", code: "节点 03 · 自建", title: "凛花排队登记助手", state: "vps", flip: 1, x: -2.55, y: 2.38, z: -1.55, url: "#routes" },
+    { id: "wp3", code: "节点 03 · 在线", title: "凛花排队登记助手 V1.1", state: "online", flip: 1, x: -2.55, y: 2.38, z: -1.55, url: "https://queue.rikkaovo.localhost.cc/" },
     { id: "wp4", code: "节点 04 · 在线", title: "每日 AI 开源情报局 V1.0", state: "online", flip: 1, x: -2.85, y: 1.85, z: 2.15, url: "https://poppypipopapolylrin-prog.github.io/rikka-ai-radar/" }
   ];
 
