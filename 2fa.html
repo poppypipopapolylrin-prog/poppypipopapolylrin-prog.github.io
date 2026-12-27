@@ -1,0 +1,2778 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+<title>凛花 2FA 离线验证码急救箱 V1.0 — Rikka 2FA Vault | Designed by Rikka</title>
+<meta name="description" content="100% 本地离线计算 2FA / TOTP 动态验证码，支持 Base32、otpauth 链接、发货文本智能提取、官方兼容二维码与加密备份。">
+<style>
+:root{
+  --bg:#101215;
+  --bg-2:#0B0D10;
+  --surface:#161A20;
+  --surface-2:#1C212A;
+  --surface-hover:#222834;
+  --border:#2A313D;
+  --border-strong:#3C4657;
+  --text:#F1F5F9;
+  --text-2:#94A3B8;
+  --text-3:#64748B;
+  --accent:#FFFA00;
+  --accent-ink:#0D0F12;
+  --cyan:#35CDF5;
+  --green:#22C55E;
+  --amber:#F59E0B;
+  --red:#FF5562;
+  --grid-line:rgba(255,255,255,0.03);
+  --shadow:0 12px 32px rgba(0,0,0,0.45);
+  --mono:"Cascadia Mono","JetBrains Mono","SFMono-Regular",Consolas,"Liberation Mono",monospace;
+  --sans:"PingFang SC","Microsoft YaHei","Segoe UI",-apple-system,BlinkMacSystemFont,sans-serif;
+}
+[data-theme="light"]{
+  --bg:#EBECED;
+  --bg-2:#E0E2E5;
+  --surface:#F7F8F9;
+  --surface-2:#FFFFFF;
+  --surface-hover:#EEF0F3;
+  --border:#C8CDD4;
+  --border-strong:#949DA8;
+  --text:#101215;
+  --text-2:#475569;
+  --text-3:#64748B;
+  --accent:#101215;
+  --accent-ink:#FFFA00;
+  --cyan:#0369A1;
+  --green:#16A34A;
+  --amber:#D97706;
+  --red:#DC2626;
+  --grid-line:rgba(16,18,21,0.045);
+  --shadow:0 8px 24px rgba(16,18,21,0.08);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{min-height:100%;overflow-x:hidden}
+body{
+  font-family:var(--sans);
+  background:var(--bg);
+  color:var(--text);
+  line-height:1.5;
+  background-image:
+    linear-gradient(to right,var(--grid-line) 1px,transparent 1px),
+    linear-gradient(to bottom,var(--grid-line) 1px,transparent 1px);
+  background-size:36px 36px;
+}
+a{color:inherit;text-decoration:none}
+button,input,textarea,select{font-family:inherit;color:inherit}
+
+/* Top yellow industrial bar */
+.top-stripe{height:3px;background:#FFFA00;width:100%;position:fixed;top:0;left:0;z-index:100}
+
+/* Header */
+.topbar{
+  position:sticky;top:3px;z-index:90;
+  background:rgba(16,18,21,0.92);
+  backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--border);
+}
+[data-theme="light"] .topbar{background:rgba(235,236,237,0.94)}
+.topbar-inner{
+  max-width:1240px;margin:0 auto;padding:12px 20px;
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.brand-mark{
+  width:34px;height:34px;border:2px solid var(--text);
+  display:grid;place-items:center;flex-shrink:0;position:relative;
+}
+.brand-mark::after{
+  content:"";width:10px;height:10px;background:#FFFA00;
+  display:block;
+}
+[data-theme="light"] .brand-mark::after{background:#101215;box-shadow:inset 0 0 0 2px #FFFA00}
+.brand-title{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.brand-title h1{font-size:16px;font-weight:800;letter-spacing:0.04em}
+.badge-code{
+  font-family:var(--mono);font-size:11px;font-weight:700;
+  padding:2px 6px;background:#FFFA00;color:#101215;letter-spacing:0.06em;
+}
+.brand-sub{font-size:11px;color:var(--text-2);font-family:var(--mono);letter-spacing:0.04em}
+.top-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+
+/* Buttons */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  padding:7px 12px;font-size:12px;font-weight:700;letter-spacing:0.03em;
+  border:1px solid var(--border-strong);background:var(--surface);color:var(--text);
+  cursor:pointer;transition:background .15s,border-color .15s,transform .1s;
+  white-space:nowrap;
+}
+.btn:hover{background:var(--surface-hover);border-color:var(--text-2)}
+.btn:active{transform:translateY(1px)}
+.btn-primary{
+  background:var(--accent);color:var(--accent-ink);border-color:var(--accent);
+}
+.btn-primary:hover{filter:brightness(0.93);background:var(--accent);border-color:var(--accent)}
+.btn-cyan{border-color:var(--cyan);color:var(--cyan)}
+.btn-cyan:hover{background:rgba(53,205,245,0.12);border-color:var(--cyan)}
+.btn-danger{border-color:var(--red);color:var(--red)}
+.btn-danger:hover{background:rgba(255,85,98,0.12);border-color:var(--red)}
+.btn-sm{padding:5px 9px;font-size:11px}
+
+/* Layout */
+.container{max-width:1240px;margin:0 auto;padding:22px 20px 64px}
+
+/* Trust / Offline status ribbon */
+.status-ribbon{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  padding:10px 14px;margin-bottom:20px;
+  background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--green);
+  font-size:12px;
+}
+.status-left{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.dot-live{
+  width:8px;height:8px;background:var(--green);display:inline-block;
+  box-shadow:0 0 8px var(--green);
+}
+.status-mono{font-family:var(--mono);color:var(--text-2);font-size:11px}
+.clock-chip{
+  display:inline-flex;align-items:center;gap:6px;
+  font-family:var(--mono);font-size:11px;padding:3px 8px;
+  border:1px solid var(--border);background:var(--surface-2);
+}
+
+/* Client quick banner (shown when opened via #s= share link) */
+.client-banner{
+  display:none;margin-bottom:18px;padding:12px 16px;
+  background:rgba(53,205,245,0.1);border:1px solid var(--cyan);border-left:4px solid var(--cyan);
+  font-size:13px;
+}
+.client-banner.show{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+
+/* Hero Instant 2FA Desk */
+.hero-grid{
+  display:grid;grid-template-columns:1.15fr 0.85fr;gap:18px;margin-bottom:26px;
+}
+.panel{
+  background:var(--surface);border:1px solid var(--border);position:relative;
+  display:flex;flex-direction:column;
+}
+.panel-head{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+  padding:12px 16px;border-bottom:1px solid var(--border);background:var(--surface-2);
+}
+.panel-kicker{
+  font-family:var(--mono);font-size:11px;color:var(--cyan);font-weight:700;letter-spacing:0.08em;
+}
+.panel-title{font-size:14px;font-weight:800;letter-spacing:0.03em}
+.panel-body{padding:16px}
+
+/* Input area */
+.input-label{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  font-size:12px;font-weight:700;margin-bottom:8px;color:var(--text-2);
+}
+.secret-textarea{
+  width:100%;min-height:94px;resize:vertical;padding:12px;
+  background:var(--bg-2);border:1px solid var(--border-strong);
+  font-family:var(--mono);font-size:13px;color:var(--text);line-height:1.55;
+  outline:none;transition:border-color .15s;
+}
+.secret-textarea:focus{border-color:#FFFA00}
+[data-theme="light"] .secret-textarea:focus{border-color:#101215}
+.secret-textarea.masked{ -webkit-text-security: disc; }
+
+.input-tools{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
+  margin-top:10px;
+}
+.input-tools-left,.input-tools-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+
+.parse-notice{
+  margin-top:10px;padding:8px 10px;font-size:12px;
+  background:var(--surface-2);border:1px solid var(--border);
+  display:none;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
+}
+.parse-notice.show{display:flex}
+.parse-notice.ok{border-left:3px solid var(--green)}
+.parse-notice.warn{border-left:3px solid var(--amber)}
+.parse-notice.err{border-left:3px solid var(--red)}
+
+.adv-toggle{
+  margin-top:12px;border-top:1px dashed var(--border);padding-top:10px;
+}
+.adv-grid{
+  display:none;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:10px;
+}
+.adv-grid.open{display:grid}
+.field label{display:block;font-size:11px;color:var(--text-2);margin-bottom:4px;font-family:var(--mono)}
+.field input,.field select{
+  width:100%;padding:7px 8px;font-size:12px;background:var(--bg-2);
+  border:1px solid var(--border-strong);outline:none;
+}
+.field input:focus,.field select:focus{border-color:var(--cyan)}
+
+/* Live Code Display Card */
+.code-stage{
+  display:flex;flex-direction:column;justify-content:space-between;flex:1;min-height:240px;
+}
+.code-meta{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
+  margin-bottom:10px;
+}
+.code-label-name{font-size:14px;font-weight:800;color:var(--text);word-break:break-all}
+.code-params{font-family:var(--mono);font-size:11px;color:var(--text-2)}
+
+.code-display-box{
+  position:relative;padding:22px 16px;text-align:center;
+  background:var(--bg-2);border:1px solid var(--border-strong);
+  cursor:pointer;user-select:none;transition:border-color .15s,background .15s;
+}
+.code-display-box:hover{border-color:#FFFA00}
+[data-theme="light"] .code-display-box:hover{border-color:#101215}
+.code-display-box.urgent{border-color:var(--red)}
+.otp-digits{
+  font-family:var(--mono);font-size:48px;font-weight:900;letter-spacing:0.14em;
+  line-height:1.1;color:#FFFA00;text-indent:0.14em;
+}
+[data-theme="light"] .otp-digits{color:#101215}
+.code-display-box.empty .otp-digits{color:var(--text-3);font-size:38px}
+.code-display-box.urgent .otp-digits{color:var(--red)}
+.otp-hint{margin-top:8px;font-size:11px;color:var(--text-2);font-family:var(--mono)}
+
+.timer-wrap{margin-top:14px}
+.timer-row{
+  display:flex;align-items:center;justify-content:space-between;font-family:var(--mono);
+  font-size:12px;margin-bottom:6px;
+}
+.timer-sec{font-weight:800;color:var(--cyan)}
+.timer-sec.urgent{color:var(--red)}
+.next-preview{color:var(--text-2);font-size:11px}
+.next-preview strong{color:var(--text);letter-spacing:0.08em}
+.progress-track{height:6px;background:var(--bg-2);border:1px solid var(--border);overflow:hidden}
+.progress-fill{height:100%;background:var(--cyan);width:0%;transition:width .25s linear,background .2s}
+.progress-fill.urgent{background:var(--red)}
+
+.code-actions{
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:14px;
+}
+.code-actions .btn{flex:1;min-width:96px}
+
+/* Batch preview table */
+.batch-panel{display:none;margin-bottom:26px}
+.batch-panel.show{display:block}
+.batch-table-wrap{overflow-x:auto}
+table.batch-table{width:100%;border-collapse:collapse;font-size:12px}
+table.batch-table th,table.batch-table td{
+  padding:10px 12px;border-bottom:1px solid var(--border);text-align:left;
+}
+table.batch-table th{
+  background:var(--surface-2);color:var(--text-2);font-family:var(--mono);font-size:11px;
+  letter-spacing:0.04em;white-space:nowrap;
+}
+.batch-otp{
+  font-family:var(--mono);font-size:18px;font-weight:900;letter-spacing:0.12em;
+  color:#FFFA00;cursor:pointer;white-space:nowrap;
+}
+[data-theme="light"] .batch-otp{color:#101215}
+.batch-otp.urgent{color:var(--red)}
+
+/* Vault Section */
+.section-bar{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  margin-bottom:14px;
+}
+.section-title-group{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.section-num{font-family:var(--mono);font-size:12px;color:var(--cyan);font-weight:700}
+.section-title{font-size:18px;font-weight:900;letter-spacing:0.03em}
+.section-count{
+  font-family:var(--mono);font-size:11px;padding:2px 7px;
+  border:1px solid var(--border-strong);color:var(--text-2);
+}
+
+.vault-toolbar{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+  padding:12px 14px;background:var(--surface);border:1px solid var(--border);margin-bottom:14px;
+}
+.vault-filters{display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex:1;min-width:220px}
+.search-input{
+  flex:1;min-width:160px;max-width:280px;padding:7px 10px;font-size:12px;
+  background:var(--bg-2);border:1px solid var(--border-strong);outline:none;
+}
+.search-input:focus{border-color:var(--cyan)}
+.tag-pills{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.tag-pill{
+  padding:5px 10px;font-size:11px;font-weight:700;cursor:pointer;
+  border:1px solid var(--border-strong);background:var(--surface-2);color:var(--text-2);
+}
+.tag-pill.active{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+
+.vault-grid{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;
+}
+.vault-card{
+  background:var(--surface);border:1px solid var(--border);
+  display:flex;flex-direction:column;justify-content:space-between;
+  transition:border-color .15s;position:relative;
+}
+.vault-card:hover{border-color:var(--border-strong)}
+.vault-card.pinned{border-top:2px solid #FFFA00}
+[data-theme="light"] .vault-card.pinned{border-top:2px solid #101215}
+.vc-top{
+  padding:12px 14px 8px;display:flex;align-items:flex-start;justify-content:space-between;gap:8px;
+}
+.vc-name{font-size:14px;font-weight:800;word-break:break-word}
+.vc-sub{font-size:11px;color:var(--text-2);font-family:var(--mono);margin-top:2px;word-break:break-all}
+.vc-tag{
+  font-size:10px;font-family:var(--mono);font-weight:700;padding:2px 6px;
+  border:1px solid var(--border-strong);color:var(--cyan);white-space:nowrap;flex-shrink:0;
+}
+.vc-code-box{
+  margin:4px 14px 10px;padding:12px;background:var(--bg-2);border:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;
+}
+.vc-code-box:hover{border-color:#FFFA00}
+[data-theme="light"] .vc-code-box:hover{border-color:#101215}
+.vc-otp{
+  font-family:var(--mono);font-size:28px;font-weight:900;letter-spacing:0.12em;color:#FFFA00;
+}
+[data-theme="light"] .vc-otp{color:#101215}
+.vc-otp.urgent{color:var(--red)}
+.vc-right-meta{text-align:right;font-family:var(--mono);font-size:11px;color:var(--text-2)}
+.vc-next{font-size:11px;color:var(--text-3)}
+.vc-bar{height:3px;background:var(--bg-2);margin:0 14px 10px;overflow:hidden}
+.vc-bar-fill{height:100%;background:var(--cyan);transition:width .25s linear,background .2s}
+.vc-bar-fill.urgent{background:var(--red)}
+.vc-foot{
+  padding:8px 14px 10px;border-top:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;
+  background:var(--surface-2);
+}
+.vc-foot-left,.vc-foot-right{display:flex;align-items:center;gap:6px}
+
+.empty-vault{
+  padding:38px 20px;text-align:center;background:var(--surface);
+  border:1px dashed var(--border-strong);color:var(--text-2);font-size:13px;
+}
+.empty-vault strong{color:var(--text);display:block;margin-bottom:6px;font-size:15px}
+
+/* Guide & Illustrated Tutorial */
+.tutorial-section{margin-top:28px;background:var(--surface);border:1px solid var(--border)}
+.tutorial-steps{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;padding:16px;
+}
+.tut-card{
+  background:var(--bg-2);border:1px solid var(--border);padding:14px;
+  display:flex;flex-direction:column;gap:10px;
+}
+.tut-head{display:flex;align-items:center;gap:8px}
+.tut-num{
+  font-family:var(--mono);font-size:11px;font-weight:900;padding:3px 7px;
+  background:#FFFA00;color:#101215;flex-shrink:0;
+}
+[data-theme="light"] .tut-num{background:#101215;color:#FFFA00}
+.tut-card h3{font-size:14px;font-weight:800}
+.tut-card p{font-size:12px;color:var(--text-2);line-height:1.6}
+.tut-mock{
+  border:1px solid var(--border-strong);background:var(--surface);padding:10px;
+  font-family:var(--mono);font-size:11px;
+}
+.tut-mock-code{
+  font-size:22px;font-weight:900;letter-spacing:0.14em;color:#FFFA00;text-align:center;padding:4px 0;
+}
+[data-theme="light"] .tut-mock-code{color:#101215}
+.tut-faq{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;
+  padding:0 16px 16px;
+}
+.tut-faq-item{
+  background:var(--surface-2);border:1px solid var(--border);padding:12px 14px;
+  font-size:12px;color:var(--text-2);line-height:1.6;
+}
+.tut-faq-item strong{display:block;color:var(--text);margin-bottom:4px;font-size:12.5px}
+.guide-grid{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:26px;
+}
+.guide-card{
+  background:var(--surface);border:1px solid var(--border);padding:14px 16px;
+}
+.guide-step{font-family:var(--mono);font-size:11px;color:var(--cyan);font-weight:700;margin-bottom:4px}
+.guide-card h3{font-size:14px;font-weight:800;margin-bottom:6px}
+.guide-card p{font-size:12px;color:var(--text-2);line-height:1.6}
+
+/* Modal */
+.modal-backdrop{
+  display:none;position:fixed;inset:0;z-index:200;
+  background:rgba(0,0,0,0.72);align-items:center;justify-content:center;padding:16px;
+}
+.modal-backdrop.open{display:flex}
+.modal-box{
+  width:100%;max-width:480px;background:var(--surface);
+  border:1px solid var(--border-strong);border-top:3px solid #FFFA00;
+  box-shadow:var(--shadow);max-height:92vh;overflow-y:auto;
+}
+.modal-head{
+  padding:12px 16px;background:var(--surface-2);border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+}
+.modal-head h3{font-size:14px;font-weight:800}
+.modal-body{padding:16px}
+.modal-foot{
+  padding:12px 16px;border-top:1px solid var(--border);background:var(--surface-2);
+  display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;
+}
+.qr-stage{
+  display:flex;flex-direction:column;align-items:center;gap:12px;padding:10px 0;
+}
+.qr-frame{
+  background:#FFFFFF;padding:14px;border:2px solid var(--border-strong);display:inline-block;
+}
+.qr-frame canvas{display:block;width:220px;height:220px;image-rendering:pixelated}
+.mono-box{
+  width:100%;padding:8px 10px;background:var(--bg-2);border:1px solid var(--border);
+  font-family:var(--mono);font-size:11px;word-break:break-all;color:var(--text-2);
+}
+
+/* Form rows inside modal */
+.form-stack{display:flex;flex-direction:column;gap:12px}
+
+/* Toast */
+.toast{
+  position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(20px);
+  z-index:300;padding:10px 18px;font-size:12px;font-weight:700;
+  background:#FFFA00;color:#101215;border:1px solid #101215;
+  box-shadow:0 8px 24px rgba(0,0,0,0.45);
+  opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;
+  max-width:92vw;text-align:center;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.toast.err{background:var(--red);color:#FFFFFF;border-color:var(--red)}
+
+/* Footer */
+.footer{
+  max-width:1240px;margin:0 auto;padding:18px 20px 36px;
+  border-top:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  font-size:12px;color:var(--text-2);
+}
+.footer a{color:var(--cyan);font-weight:700}
+
+@media (max-width:960px){
+  .hero-grid{grid-template-columns:1fr}
+  .vault-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .guide-grid,.tutorial-steps,.tut-faq{grid-template-columns:1fr}
+  .adv-grid{grid-template-columns:repeat(2,1fr)}
+}
+@media (max-width:620px){
+  .topbar-inner{padding:10px 14px}
+  .container{padding:16px 14px 52px}
+  .vault-grid{grid-template-columns:1fr}
+  .otp-digits{font-size:38px;letter-spacing:0.1em}
+  .code-actions .btn{flex:1 1 46%}
+  .brand-title h1{font-size:14px}
+}
+</style>
+</head>
+<body>
+<div class="top-stripe"></div>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true"></div>
+      <div>
+        <div class="brand-title">
+          <span class="badge-code">RK-06</span>
+          <h1>凛花 2FA 离线验证码急救箱</h1>
+          <span class="brand-sub">V1.0 · Designed by Rikka</span>
+        </div>
+      </div>
+    </div>
+    <div class="top-actions">
+      <a class="btn btn-sm" href="#tutorialSection">使用教程</a>
+      <a class="btn btn-sm" href="https://poppypipopapolylrin-prog.github.io/" target="_blank" rel="noopener">返回凛花数字工坊 ↗</a>
+      <button class="btn btn-sm" id="btnPrivacy" type="button" title="隐藏页面上的密钥明文">隐私遮罩：关</button>
+      <button class="btn btn-sm" id="btnClockModal" type="button" title="如果提示验证码失效可校准时间偏移">时钟校准</button>
+      <button class="btn btn-sm" id="btnTheme" type="button">浅色模式</button>
+    </div>
+  </div>
+</header>
+
+<main class="container">
+  <!-- Offline Trust Ribbon -->
+  <div class="status-ribbon">
+    <div class="status-left">
+      <span class="dot-live" aria-hidden="true"></span>
+      <strong>100% 本地浏览器离线算码</strong>
+      <span class="status-mono">RFC-6238 TOTP · 零密钥上传 · 无广告无统计 · 断网可用</span>
+    </div>
+    <div class="clock-chip">
+      <span>本地时钟:</span>
+      <span id="liveClock">--:--:--</span>
+      <span id="offsetBadge" style="color:var(--cyan)"></span>
+    </div>
+  </div>
+
+  <!-- Client Shared Link Banner -->
+  <div class="client-banner" id="clientBanner">
+    <div>
+      <strong>已打开专属 2FA 取码页</strong>：下方 6 位数字每 30 秒自动刷新，<strong>点击数字即可直接复制</strong>；密钥仅存于本机链接锚点，不会上传服务器。
+    </div>
+    <button class="btn btn-sm" id="btnDismissClient" type="button">知道了</button>
+  </div>
+
+  <!-- Hero Instant Desk -->
+  <section class="hero-grid">
+    <!-- Left: Smart Input -->
+    <div class="panel">
+      <div class="panel-head">
+        <div>
+          <div class="panel-kicker">01 // INSTANT DECODER</div>
+          <div class="panel-title">粘贴 2FA 密钥 / otpauth 链接 / 发货文本</div>
+        </div>
+        <button class="btn btn-sm" id="btnDemo" type="button">填入示例体验</button>
+      </div>
+      <div class="panel-body">
+        <div class="input-label">
+          <span>支持单个密钥、otpauth:// 链接、多行批量或「账号----密码----2FA密钥」自动提取</span>
+          <span class="status-mono" id="charCount">0 字符</span>
+        </div>
+        <textarea id="secretInput" class="secret-textarea" spellcheck="false" autocomplete="off" placeholder="直接粘贴即可，例如：&#10;JBSWY3DPEHPK3PXP&#10;或 otpauth://totp/OpenAI:test@gmail.com?secret=JBSWY3DPEHPK3PXP&amp;issuer=OpenAI&#10;或 账号----密码----JBSWY3DPEHPK3PXP（会自动剥离密码，只取 2FA 密钥）"></textarea>
+
+        <div class="input-tools">
+          <div class="input-tools-left">
+            <button class="btn btn-primary btn-sm" id="btnPaste" type="button">粘贴剪贴板</button>
+            <button class="btn btn-sm" id="btnSubmitKey" type="button" title="粘贴时已自动算码，也可手动点此刷新">立即取码</button>
+            <button class="btn btn-cyan btn-sm" id="btnSaveVault" type="button">+ 存入本地保管库</button>
+            <button class="btn btn-sm" id="btnClear" type="button">清空</button>
+          </div>
+          <div class="input-tools-right">
+            <button class="btn btn-sm" id="btnAdvToggle" type="button">高级参数 ▾</button>
+          </div>
+        </div>
+
+        <div class="parse-notice" id="parseNotice">
+          <span id="parseNoticeText"></span>
+          <span class="status-mono" id="parseNoticeMeta"></span>
+        </div>
+
+        <div class="adv-toggle" id="advWrap" style="display:none">
+          <div class="adv-grid open">
+            <div class="field">
+              <label for="optLabel">自定义备注名</label>
+              <input id="optLabel" type="text" placeholder="如：ChatGPT 主号">
+            </div>
+            <div class="field">
+              <label for="optDigits">验证码位数</label>
+              <select id="optDigits">
+                <option value="6" selected>6 位（标准）</option>
+                <option value="8">8 位</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="optPeriod">刷新周期</label>
+              <select id="optPeriod">
+                <option value="30" selected>30 秒（标准）</option>
+                <option value="60">60 秒</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="optAlgo">哈希算法</label>
+              <select id="optAlgo">
+                <option value="SHA1" selected>SHA-1（通用）</option>
+                <option value="SHA256">SHA-256</option>
+                <option value="SHA512">SHA-512</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: Live Code Stage -->
+    <div class="panel">
+      <div class="panel-head">
+        <div>
+          <div class="panel-kicker">02 // LIVE TOTP OUTPUT</div>
+          <div class="panel-title">实时动态验证码</div>
+        </div>
+        <span class="status-mono" id="liveAlgoBadge">SHA-1 · 30s · 6位</span>
+      </div>
+      <div class="panel-body code-stage">
+        <div>
+          <div class="code-meta">
+            <div class="code-label-name" id="liveName">等待输入 2FA 密钥…</div>
+            <div class="code-params" id="liveSecretShort"></div>
+          </div>
+
+          <div class="code-display-box empty" id="codeDisplayBox" role="button" tabindex="0" title="点击一键复制验证码">
+            <div class="otp-digits" id="liveOtp">--- ---</div>
+            <div class="otp-hint" id="liveHint">粘贴左侧密钥后，点击此处数字即可一键复制</div>
+          </div>
+
+          <div class="timer-wrap">
+            <div class="timer-row">
+              <span>剩余有效时间：<span class="timer-sec" id="liveRemain">--s</span></span>
+              <span class="next-preview">下一轮预告：<strong id="liveNext">------</strong></span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" id="liveBar"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="code-actions">
+          <button class="btn btn-primary" id="btnCopyOtp" type="button">复制验证码</button>
+          <button class="btn btn-cyan" id="btnShowQr" type="button">导出二维码</button>
+          <button class="btn" id="btnShareLink" type="button" title="生成仅含本地锚点的直达取码链接，发给客户一点就能看码">生成客户取码链接</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Batch Extraction Preview (auto-shown when multiple keys detected) -->
+  <section class="panel batch-panel" id="batchPanel">
+    <div class="panel-head">
+      <div>
+        <div class="panel-kicker">BATCH // 多行即时解码</div>
+        <div class="panel-title" id="batchTitle">已识别到多组 2FA 密钥</div>
+      </div>
+      <div class="top-actions">
+        <button class="btn btn-primary btn-sm" id="btnBatchSaveAll" type="button">全部存入本地保管库</button>
+      </div>
+    </div>
+    <div class="batch-table-wrap">
+      <table class="batch-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>提取备注 / 账号</th>
+            <th>2FA 密钥</th>
+            <th>实时验证码（点击复制）</th>
+            <th>下一轮</th>
+            <th>操作</th>
+          </tr>
+        </thead>
+        <tbody id="batchTbody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Local Vault -->
+  <section id="vaultSection">
+    <div class="section-bar">
+      <div class="section-title-group">
+        <span class="section-num">03 // LOCAL VAULT</span>
+        <h2 class="section-title">本地 2FA 保管库</h2>
+        <span class="section-count" id="vaultCount">0 个账号</span>
+      </div>
+      <div class="top-actions">
+        <button class="btn btn-sm" id="btnOpenAddModal" type="button">+ 手动新建</button>
+        <button class="btn btn-cyan btn-sm" id="btnExportBackup" type="button">加密导出备份</button>
+        <button class="btn btn-sm" id="btnImportBackup" type="button">导入备份</button>
+        <button class="btn btn-danger btn-sm" id="btnClearVault" type="button">清空保管库</button>
+      </div>
+    </div>
+
+    <div class="vault-toolbar">
+      <div class="vault-filters">
+        <input id="vaultSearch" class="search-input" type="search" placeholder="搜索备注名、账号或平台…">
+        <div class="tag-pills" id="tagPills"></div>
+      </div>
+      <div class="status-mono" id="storageNote">仅保存在当前浏览器本地</div>
+    </div>
+
+    <div class="vault-grid" id="vaultGrid"></div>
+  </section>
+
+  <!-- Illustrated Beginner Tutorial (Replaces 2fa.live guide) -->
+  <section class="tutorial-section" id="tutorialSection">
+    <div class="panel-head">
+      <div>
+        <div class="panel-kicker">04 // QUICK GUIDE · 新手 3 步取码教程</div>
+        <div class="panel-title">怎么用 2FA 密钥登录？（零广告 · 免点 Submit · 比 2fa.live 更简单安全）</div>
+      </div>
+      <div class="top-actions">
+        <button class="btn btn-primary btn-sm" id="btnExportGuidePng" type="button">下载 3 步教程图 (PNG)</button>
+        <button class="btn btn-sm" id="btnCopyGuideText" type="button">复制文字版教程</button>
+      </div>
+    </div>
+
+    <div class="tutorial-steps">
+      <div class="tut-card">
+        <div class="tut-head">
+          <span class="tut-num">STEP 01</span>
+          <h3>把 2FA 密钥粘进上方大框</h3>
+        </div>
+        <div class="tut-mock">
+          <div style="color:var(--text-3);margin-bottom:4px">01 // 粘贴框示例：</div>
+          <div style="color:var(--cyan);word-break:break-all">JBSWY3DPEHPK3PXP</div>
+          <div style="color:var(--green);margin-top:4px">✓ 支持直接粘贴 账号----密码----密钥</div>
+        </div>
+        <p>把收到的那一串英文数字（2FA 密钥）直接复制粘贴到页面左上角的输入框里。就算把整段带密码的发货文本粘进去，本工具也会<strong>自动剔除密码</strong>，只提取 2FA 密钥。</p>
+      </div>
+
+      <div class="tut-card">
+        <div class="tut-head">
+          <span class="tut-num">STEP 02</span>
+          <h3>右侧秒出 6 位动态 PIN 码</h3>
+        </div>
+        <div class="tut-mock">
+          <div style="color:var(--text-3);margin-bottom:2px">02 // 自动实时跳码（免点 Submit）：</div>
+          <div class="tut-mock-code">808 168</div>
+          <div style="height:4px;background:var(--bg-2);margin-top:4px"><div style="width:68%;height:100%;background:var(--cyan)"></div></div>
+        </div>
+        <p>粘贴瞬间右侧就会自动算出 <strong>6 位数字验证码</strong>（也可点「立即取码」）。每个验证码有效期 <strong>30 秒</strong>，进度条变红（剩最后 5 秒）时建议等下一轮或直接看「下一轮预告」。</p>
+      </div>
+
+      <div class="tut-card">
+        <div class="tut-head">
+          <span class="tut-num">STEP 03</span>
+          <h3>点大数字一键复制去登录</h3>
+        </div>
+        <div class="tut-mock">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px">
+            <span style="color:var(--text-2)">点击数字框 →</span>
+            <span style="background:#FFFA00;color:#101215;padding:2px 8px;font-weight:900">已复制 808168</span>
+          </div>
+          <div style="color:var(--text-3);margin-top:6px">回到登录页「双重验证 / 2FA」框粘贴即可</div>
+        </div>
+        <p>直接点击右侧 6 位大数字（或下方「复制验证码」按钮），会自动复制纯 6 位数字（绝不夹带前面的密钥），切回登录页面粘贴提交就完成了！</p>
+      </div>
+    </div>
+
+    <div class="tut-faq">
+      <div class="tut-faq-item">
+        <strong>为什么推荐用本工具替代 2fa.live？</strong>
+        ① 彻底零广告、界面干净不误点；② 100% 浏览器本地离线计算，密钥不传给任何第三方服务器；③ 粘贴即出码且带 30 秒倒计时与一键纯数字复制。
+      </div>
+      <div class="tut-faq-item">
+        <strong>登录提示「验证码错误 / 无效」怎么办？</strong>
+        90% 是电脑或手机的系统时间偏了超过 30 秒，或密钥复制漏了一位。点顶部右上角「时钟校准」一键对比，或开启系统自动校准时间即可解决。
+      </div>
+      <div class="tut-faq-item">
+        <strong>怎么存到手机 App 里长期使用？</strong>
+        输入密钥后点击「导出二维码」，直接用手机的 <strong>Google Authenticator / Apple 密码 / 微软验证器</strong> 扫一下就能永久导入，也可以点「加密导出备份」存本地文件。
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div>
+    <strong>Rikka 2FA Vault (凛花 2FA 离线验证码急救箱) V1.0</strong> · 开源免费 · 纯本地离线计算 · Designed by Rikka
+  </div>
+  <div>
+    <a href="https://poppypipopapolylrin-prog.github.io/" target="_blank" rel="noopener">凛花数字工坊主站</a> ·
+    <a href="https://github.com/poppypipopapolylrin-prog/poppypipopapolylrin-prog.github.io" target="_blank" rel="noopener">GitHub 开源仓库（好用请点个免费 Star ★）</a>
+  </div>
+</footer>
+
+<!-- Modal: QR Code Export -->
+<div class="modal-backdrop" id="qrModal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3 id="qrModalTitle">官方验证器通用二维码</h3>
+      <button class="btn btn-sm" data-close="qrModal" type="button">关闭</button>
+    </div>
+    <div class="modal-body">
+      <div class="qr-stage">
+        <div class="qr-frame"><canvas id="qrCanvas" width="220" height="220"></canvas></div>
+        <div style="font-size:12px;color:var(--text-2);text-align:center">
+          使用 <strong>Google Authenticator / Apple 密码 / 微软验证器 / 1Password</strong> 直接扫码即可导入
+        </div>
+        <div class="mono-box" id="qrUriText"></div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-sm" id="btnCopyQrUri" type="button">复制 otpauth 链接</button>
+      <button class="btn btn-primary btn-sm" id="btnDownloadQr" type="button">保存二维码 PNG</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Add / Edit Vault Item -->
+<div class="modal-backdrop" id="editModal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3 id="editModalTitle">保存到本地保管库</h3>
+      <button class="btn btn-sm" data-close="editModal" type="button">关闭</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-stack">
+        <input type="hidden" id="editId">
+        <div class="field">
+          <label for="editName">名称 / 备注 *</label>
+          <input id="editName" type="text" placeholder="例如：ChatGPT Plus 主号 / GitHub">
+        </div>
+        <div class="field">
+          <label for="editIssuer">平台 / 账号说明（选填）</label>
+          <input id="editIssuer" type="text" placeholder="例如：OpenAI / rikka@gmail.com">
+        </div>
+        <div class="field">
+          <label for="editTag">分组标签</label>
+          <select id="editTag">
+            <option value="AI账号">AI账号</option>
+            <option value="邮箱">邮箱</option>
+            <option value="开发/云">开发/云</option>
+            <option value="业务/临时">业务/临时</option>
+            <option value="其他">其他</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="editSecret">2FA Base32 密钥 *</label>
+          <input id="editSecret" type="text" placeholder="JBSWY3DPEHPK3PXP" autocomplete="off">
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">
+          <div class="field">
+            <label for="editDigits">位数</label>
+            <select id="editDigits">
+              <option value="6">6 位</option>
+              <option value="8">8 位</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="editPeriod">周期</label>
+            <select id="editPeriod">
+              <option value="30">30 秒</option>
+              <option value="60">60 秒</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="editAlgo">算法</label>
+            <select id="editAlgo">
+              <option value="SHA1">SHA-1</option>
+              <option value="SHA256">SHA-256</option>
+              <option value="SHA512">SHA-512</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-sm" data-close="editModal" type="button">取消</button>
+      <button class="btn btn-primary btn-sm" id="btnCommitEdit" type="button">确认保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Backup Export / Import -->
+<div class="modal-backdrop" id="backupModal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3 id="backupModalTitle">加密备份导出 / 导入</h3>
+      <button class="btn btn-sm" data-close="backupModal" type="button">关闭</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-stack" id="backupExportBody">
+        <div style="font-size:12px;color:var(--text-2)">
+          设置一个备份口令（纯本地 PBKDF2-HMAC-SHA256 加密，不经过任何服务器）；留空则导出普通明文 JSON 文件。
+        </div>
+        <div class="field">
+          <label for="exportPwd">备份加密口令（推荐填写，至少 4 位）</label>
+          <input id="exportPwd" type="password" placeholder="输入加密口令，留空则为明文 JSON">
+        </div>
+      </div>
+      <div class="form-stack" id="backupImportBody" style="display:none">
+        <div style="font-size:12px;color:var(--text-2)">
+          选择之前导出的 <code>.rikka2fa.json</code> 备份文件，或直接粘贴 <code>otpauth://</code> 列表文本：
+        </div>
+        <div class="field">
+          <label for="importFile">选择备份文件</label>
+          <input id="importFile" type="file" accept=".json,.txt">
+        </div>
+        <div class="field">
+          <label for="importPwd">如为加密备份，请输入解密口令</label>
+          <input id="importPwd" type="password" placeholder="明文备份可留空">
+        </div>
+        <div class="field">
+          <label for="importRaw">或直接粘贴备份内容 / otpauth:// 多行文本</label>
+          <textarea id="importRaw" class="secret-textarea" style="min-height:76px" placeholder="可选：直接粘贴 JSON 或多行 otpauth:// 链接"></textarea>
+        </div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-sm" data-close="backupModal" type="button">取消</button>
+      <button class="btn btn-primary btn-sm" id="btnCommitBackup" type="button">执行</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Clock Calibration -->
+<div class="modal-backdrop" id="clockModal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3>本机时钟偏差校准</h3>
+      <button class="btn btn-sm" data-close="clockModal" type="button">关闭</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-stack">
+        <div style="font-size:12px;color:var(--text-2);line-height:1.6">
+          TOTP 验证码依赖准确的 UTC 时间。如果你的电脑/手机时钟偏差超过 30 秒，会导致登录提示验证码错误。下方可手动设置偏移秒数，或点击尝试联网核对公共标准时间（仅请求时间头，绝不发送任何密钥）。
+        </div>
+        <div class="field">
+          <label for="clockOffsetInput">当前时间补偿（秒，正数表示把算码时间往后拨）</label>
+          <input id="clockOffsetInput" type="number" step="1" value="0">
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn btn-cyan btn-sm" id="btnCheckNetTime" type="button">联网检测时间偏差</button>
+          <button class="btn btn-sm" id="btnResetOffset" type="button">归零 (0s)</button>
+        </div>
+        <div class="mono-box" id="clockCheckResult">尚未检测网络时间（默认使用本机系统时钟）。</div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-sm" data-close="clockModal" type="button">取消</button>
+      <button class="btn btn-primary btn-sm" id="btnSaveOffset" type="button">保存偏移设置</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+"use strict";
+
+/* =========================================================================
+   1. PURE-JS CRYPTO ENGINE (SHA-1, SHA-256, SHA-512, HMAC, PBKDF2, CTR-EtM)
+      100% offline & works identically under file://, http://, and https://
+   ========================================================================= */
+const enc = new TextEncoder();
+const dec = new TextDecoder();
+
+function rotr32(x, n){ return (x >>> n) | (x << (32 - n)); }
+function rotl32(x, n){ return (x << n) | (x >>> (32 - n)); }
+
+function sha1(bytes){
+  const msg = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+  const bitLen = msg.length * 8;
+  const padLen = ((56 - ((msg.length + 1) % 64)) + 64) % 64;
+  const buf = new Uint8Array(msg.length + 1 + padLen + 8);
+  buf.set(msg, 0);
+  buf[msg.length] = 0x80;
+  const dv = new DataView(buf.buffer);
+  dv.setUint32(buf.length - 8, Math.floor(bitLen / 0x100000000), false);
+  dv.setUint32(buf.length - 4, bitLen >>> 0, false);
+
+  let h0 = 0x67452301, h1 = 0xEFCDAB89, h2 = 0x98BADCFE, h3 = 0x10325476, h4 = 0xC3D2E1F0;
+  const w = new Uint32Array(80);
+  for(let i = 0; i < buf.length; i += 64){
+    for(let j = 0; j < 16; j++) w[j] = dv.getUint32(i + j * 4, false);
+    for(let j = 16; j < 80; j++) w[j] = rotl32(w[j-3] ^ w[j-8] ^ w[j-14] ^ w[j-16], 1);
+    let a = h0, b = h1, c = h2, d = h3, e = h4;
+    for(let j = 0; j < 80; j++){
+      let f, k;
+      if(j < 20){ f = (b & c) | ((~b) & d); k = 0x5A827999; }
+      else if(j < 40){ f = b ^ c ^ d; k = 0x6ED9EBA1; }
+      else if(j < 60){ f = (b & c) | (b & d) | (c & d); k = 0x8F1BBCDC; }
+      else { f = b ^ c ^ d; k = 0xCA62C1D6; }
+      const temp = (rotl32(a, 5) + f + e + k + w[j]) >>> 0;
+      e = d; d = c; c = rotl32(b, 30); b = a; a = temp;
+    }
+    h0 = (h0 + a) >>> 0; h1 = (h1 + b) >>> 0; h2 = (h2 + c) >>> 0;
+    h3 = (h3 + d) >>> 0; h4 = (h4 + e) >>> 0;
+  }
+  const out = new Uint8Array(20);
+  const odv = new DataView(out.buffer);
+  odv.setUint32(0, h0, false); odv.setUint32(4, h1, false);
+  odv.setUint32(8, h2, false); odv.setUint32(12, h3, false);
+  odv.setUint32(16, h4, false);
+  return out;
+}
+
+const K256 = new Uint32Array([
+  0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+  0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+  0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+  0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+  0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+  0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+  0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+  0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
+]);
+
+function sha256(bytes){
+  const msg = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+  const bitLen = msg.length * 8;
+  const padLen = ((56 - ((msg.length + 1) % 64)) + 64) % 64;
+  const buf = new Uint8Array(msg.length + 1 + padLen + 8);
+  buf.set(msg, 0);
+  buf[msg.length] = 0x80;
+  const dv = new DataView(buf.buffer);
+  dv.setUint32(buf.length - 8, Math.floor(bitLen / 0x100000000), false);
+  dv.setUint32(buf.length - 4, bitLen >>> 0, false);
+
+  let h0=0x6a09e667,h1=0xbb67ae85,h2=0x3c6ef372,h3=0xa54ff53a,
+      h4=0x510e527f,h5=0x9b05688c,h6=0x1f83d9ab,h7=0x5be0cd19;
+  const w = new Uint32Array(64);
+  for(let i = 0; i < buf.length; i += 64){
+    for(let j = 0; j < 16; j++) w[j] = dv.getUint32(i + j * 4, false);
+    for(let j = 16; j < 64; j++){
+      const s0 = rotr32(w[j-15],7) ^ rotr32(w[j-15],18) ^ (w[j-15] >>> 3);
+      const s1 = rotr32(w[j-2],17) ^ rotr32(w[j-2],19) ^ (w[j-2] >>> 10);
+      w[j] = (w[j-16] + s0 + w[j-7] + s1) >>> 0;
+    }
+    let a=h0,b=h1,c=h2,d=h3,e=h4,f=h5,g=h6,h=h7;
+    for(let j = 0; j < 64; j++){
+      const S1 = rotr32(e,6) ^ rotr32(e,11) ^ rotr32(e,25);
+      const ch = (e & f) ^ ((~e) & g);
+      const t1 = (h + S1 + ch + K256[j] + w[j]) >>> 0;
+      const S0 = rotr32(a,2) ^ rotr32(a,13) ^ rotr32(a,22);
+      const maj = (a & b) ^ (a & c) ^ (b & c);
+      const t2 = (S0 + maj) >>> 0;
+      h=g; g=f; f=e; e=(d+t1)>>>0; d=c; c=b; b=a; a=(t1+t2)>>>0;
+    }
+    h0=(h0+a)>>>0; h1=(h1+b)>>>0; h2=(h2+c)>>>0; h3=(h3+d)>>>0;
+    h4=(h4+e)>>>0; h5=(h5+f)>>>0; h6=(h6+g)>>>0; h7=(h7+h)>>>0;
+  }
+  const out = new Uint8Array(32);
+  const odv = new DataView(out.buffer);
+  [h0,h1,h2,h3,h4,h5,h6,h7].forEach((v,idx)=>odv.setUint32(idx*4,v,false));
+  return out;
+}
+
+/* SHA-512 using BigInt (supported in all modern browsers) */
+const K512 = [
+  0x428a2f98d728ae22n,0x7137449123ef65cdn,0xb5c0fbcfec4d3b2fn,0xe9b5dba58189dbbcn,
+  0x3956c25bf348b538n,0x59f111f1b605d019n,0x923f82a4af194f9bn,0xab1c5ed5da6d8118n,
+  0xd807aa98a3030242n,0x12835b0145706fben,0x243185be4ee4b28cn,0x550c7dc3d5ffb4e2n,
+  0x72be5d74f27b896fn,0x80deb1fe3b1696b1n,0x9bdc06a725c71235n,0xc19bf174cf692694n,
+  0xe49b69c19ef14ad2n,0xefbe4786384f25e3n,0x0fc19dc68b8cd5b5n,0x240ca1cc77ac9c65n,
+  0x2de92c6f592b0275n,0x4a7484aa6ea6e483n,0x5cb0a9dcbd41fbd4n,0x76f988da831153b5n,
+  0x983e5152ee66dfabn,0xa831c66d2db43210n,0xb00327c898fb213fn,0xbf597fc7beef0ee4n,
+  0xc6e00bf33da88fc2n,0xd5a79147930aa725n,0x06ca6351e003826fn,0x142929670a0e6e70n,
+  0x27b70a8546d22ffcn,0x2e1b21385c26c926n,0x4d2c6dfc5ac42aedn,0x53380d139d95b3dfn,
+  0x650a73548baf63den,0x766a0abb3c77b2a8n,0x81c2c92e47edaee6n,0x92722c851482353bn,
+  0xa2bfe8a14cf10364n,0xa81a664bbc423001n,0xc24b8b70d0f89791n,0xc76c51a30654be30n,
+  0xd192e819d6ef5218n,0xd69906245565a910n,0xf40e35855771202an,0x106aa07032bbd1b8n,
+  0x19a4c116b8d2d0c8n,0x1e376c085141ab53n,0x2748774cdf8eeb99n,0x34b0bcb5e19b48a8n,
+  0x391c0cb3c5c95a63n,0x4ed8aa4ae3418acbn,0x5b9cca4f7763e373n,0x682e6ff3d6b2b8a3n,
+  0x748f82ee5defb2fcn,0x78a5636f43172f60n,0x84c87814a1f0ab72n,0x8cc702081a6439ecn,
+  0x90befffa23631e28n,0xa4506cebde82bde9n,0xbef9a3f7b2c67915n,0xc67178f2e372532bn,
+  0xca273eceea26619cn,0xd186b8c721c0c207n,0xeada7dd6cde0eb1en,0xf57d4f7fee6ed178n,
+  0x06f067aa72176fban,0x0a637dc5a2c898a6n,0x113f9804bef90daen,0x1b710b35131c471bn,
+  0x28db77f523047d84n,0x32caab7b40c72493n,0x3c9ebe0a15c9bebcn,0x431d67c49c100d4cn,
+  0x4cc5d4becb3e42b6n,0x597f299cfc657e2an,0x5fcb6fab3ad6faecn,0x6c44198c4a475817n
+];
+const M64 = 0xffffffffffffffffn;
+function rotr64(x, n){ return ((x >> n) | (x << (64n - n))) & M64; }
+
+function sha512(bytes){
+  const msg = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+  const bitLen = BigInt(msg.length) * 8n;
+  const padLen = ((112 - ((msg.length + 1) % 128)) + 128) % 128;
+  const buf = new Uint8Array(msg.length + 1 + padLen + 16);
+  buf.set(msg, 0);
+  buf[msg.length] = 0x80;
+  const dv = new DataView(buf.buffer);
+  dv.setBigUint64(buf.length - 8, bitLen, false);
+
+  let h0=0x6a09e667f3bcc908n,h1=0xbb67ae8584caa73bn,h2=0x3c6ef372fe94f82bn,h3=0xa54ff53a5f1d36f1n,
+      h4=0x510e527fade682d1n,h5=0x9b05688c2b3e6c1fn,h6=0x1f83d9abfb41bd6bn,h7=0x5be0cd19137e2179n;
+  const w = new Array(80);
+  for(let i = 0; i < buf.length; i += 128){
+    for(let j = 0; j < 16; j++) w[j] = dv.getBigUint64(i + j * 8, false);
+    for(let j = 16; j < 80; j++){
+      const s0 = rotr64(w[j-15],1n) ^ rotr64(w[j-15],8n) ^ (w[j-15] >> 7n);
+      const s1 = rotr64(w[j-2],19n) ^ rotr64(w[j-2],61n) ^ (w[j-2] >> 6n);
+      w[j] = (w[j-16] + s0 + w[j-7] + s1) & M64;
+    }
+    let a=h0,b=h1,c=h2,d=h3,e=h4,f=h5,g=h6,h=h7;
+    for(let j = 0; j < 80; j++){
+      const S1 = rotr64(e,14n) ^ rotr64(e,18n) ^ rotr64(e,41n);
+      const ch = (e & f) ^ ((~e & M64) & g);
+      const t1 = (h + S1 + ch + K512[j] + w[j]) & M64;
+      const S0 = rotr64(a,28n) ^ rotr64(a,34n) ^ rotr64(a,39n);
+      const maj = (a & b) ^ (a & c) ^ (b & c);
+      const t2 = (S0 + maj) & M64;
+      h=g; g=f; f=e; e=(d+t1)&M64; d=c; c=b; b=a; a=(t1+t2)&M64;
+    }
+    h0=(h0+a)&M64; h1=(h1+b)&M64; h2=(h2+c)&M64; h3=(h3+d)&M64;
+    h4=(h4+e)&M64; h5=(h5+f)&M64; h6=(h6+g)&M64; h7=(h7+h)&M64;
+  }
+  const out = new Uint8Array(64);
+  const odv = new DataView(out.buffer);
+  [h0,h1,h2,h3,h4,h5,h6,h7].forEach((v,idx)=>odv.setBigUint64(idx*8,v,false));
+  return out;
+}
+
+function hmac(algo, keyBytes, dataBytes){
+  const a = String(algo || "SHA1").toUpperCase().replace(/[^A-Z0-9]/g,"");
+  const fn = a === "SHA256" ? sha256 : (a === "SHA512" ? sha512 : sha1);
+  const blockSize = a === "SHA512" ? 128 : 64;
+  let k = keyBytes instanceof Uint8Array ? keyBytes : new Uint8Array(keyBytes);
+  if(k.length > blockSize) k = fn(k);
+  const keyBlock = new Uint8Array(blockSize);
+  keyBlock.set(k, 0);
+  const oPad = new Uint8Array(blockSize);
+  const iPad = new Uint8Array(blockSize);
+  for(let i = 0; i < blockSize; i++){
+    oPad[i] = keyBlock[i] ^ 0x5c;
+    iPad[i] = keyBlock[i] ^ 0x36;
+  }
+  const inner = new Uint8Array(blockSize + dataBytes.length);
+  inner.set(iPad, 0); inner.set(dataBytes, blockSize);
+  const innerHash = fn(inner);
+  const outer = new Uint8Array(blockSize + innerHash.length);
+  outer.set(oPad, 0); outer.set(innerHash, blockSize);
+  return fn(outer);
+}
+
+/* Base32 RFC 4648 decoder */
+const B32_ALPHA = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+function cleanBase32(str){
+  return String(str || "").toUpperCase().replace(/[\s\-_]/g, "").replace(/=+$/g, "");
+}
+function isValidBase32(str){
+  const c = cleanBase32(str);
+  return c.length >= 8 && /^[A-Z2-7]+$/.test(c);
+}
+function base32ToBytes(str){
+  const c = cleanBase32(str);
+  if(!c || !/^[A-Z2-7]+$/.test(c)) throw new Error("无效的 Base32 密钥");
+  let bits = 0, value = 0;
+  const out = [];
+  for(let i = 0; i < c.length; i++){
+    const idx = B32_ALPHA.indexOf(c[i]);
+    if(idx < 0) throw new Error("包含非法 Base32 字符");
+    value = (value << 5) | idx;
+    bits += 5;
+    if(bits >= 8){
+      out.push((value >>> (bits - 8)) & 0xff);
+      bits -= 8;
+    }
+  }
+  return new Uint8Array(out);
+}
+
+/* RFC 6238 TOTP generator */
+function generateTOTP(secretBase32, opts){
+  const period = Number(opts && opts.period) || 30;
+  const digits = Number(opts && opts.digits) || 6;
+  const algo = (opts && opts.algo) || "SHA1";
+  const nowSec = (opts && typeof opts.timestamp === "number")
+    ? opts.timestamp
+    : Math.floor(Date.now() / 1000) + state.clockOffset;
+  const counter = Math.floor(nowSec / period);
+  const stepOffset = Number(opts && opts.stepOffset) || 0;
+  const c = counter + stepOffset;
+
+  const keyBytes = base32ToBytes(secretBase32);
+  const counterBuf = new Uint8Array(8);
+  const dv = new DataView(counterBuf.buffer);
+  const high = Math.floor(c / 0x100000000);
+  const low = c >>> 0;
+  dv.setUint32(0, high, false);
+  dv.setUint32(4, low, false);
+
+  const hash = hmac(algo, keyBytes, counterBuf);
+  const offset = hash[hash.length - 1] & 0x0f;
+  const bin = ((hash[offset] & 0x7f) << 24) |
+              ((hash[offset + 1] & 0xff) << 16) |
+              ((hash[offset + 2] & 0xff) << 8) |
+              (hash[offset + 3] & 0xff);
+  const mod = Math.pow(10, digits);
+  const code = String(bin % mod).padStart(digits, "0");
+  const remain = period - (((nowSec % period) + period) % period);
+  return { code, remain, period };
+}
+
+function formatOtp(code){
+  if(!code) return "--- ---";
+  if(code.length === 6) return code.slice(0,3) + " " + code.slice(3);
+  if(code.length === 8) return code.slice(0,4) + " " + code.slice(4);
+  return code;
+}
+
+/* Pure-JS Authenticated Backup Encryption (PBKDF2-HMAC-SHA256 + SHA256-CTR + EtM) */
+function bytesToB64(bytes){
+  let s = "";
+  for(let i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+  return btoa(s);
+}
+function b64ToBytes(b64){
+  const s = atob(b64);
+  const out = new Uint8Array(s.length);
+  for(let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i);
+  return out;
+}
+function randomBytes(n){
+  const out = new Uint8Array(n);
+  if(window.crypto && window.crypto.getRandomValues){
+    window.crypto.getRandomValues(out);
+  } else {
+    for(let i = 0; i < n; i++) out[i] = Math.floor(Math.random() * 256);
+  }
+  return out;
+}
+function pbkdf2Sha256(passwordStr, saltBytes, iterations, dkLen){
+  const pwd = enc.encode(passwordStr);
+  const blocks = Math.ceil(dkLen / 32);
+  const out = new Uint8Array(blocks * 32);
+  for(let b = 1; b <= blocks; b++){
+    const sb = new Uint8Array(saltBytes.length + 4);
+    sb.set(saltBytes, 0);
+    new DataView(sb.buffer).setUint32(saltBytes.length, b, false);
+    let u = hmac("SHA256", pwd, sb);
+    const t = new Uint8Array(u);
+    for(let i = 1; i < iterations; i++){
+      u = hmac("SHA256", pwd, u);
+      for(let j = 0; j < 32; j++) t[j] ^= u[j];
+    }
+    out.set(t, (b - 1) * 32);
+  }
+  return out.slice(0, dkLen);
+}
+function encryptBackup(plainText, password){
+  const salt = randomBytes(16);
+  const nonce = randomBytes(16);
+  const iters = 6000;
+  const keys = pbkdf2Sha256(password, salt, iters, 64);
+  const encKey = keys.slice(0, 32);
+  const macKey = keys.slice(32, 64);
+  const plain = enc.encode(plainText);
+  const cipher = new Uint8Array(plain.length);
+  for(let off = 0, ctr = 0; off < plain.length; off += 32, ctr++){
+    const blkIn = new Uint8Array(20);
+    blkIn.set(nonce, 0);
+    new DataView(blkIn.buffer).setUint32(16, ctr, false);
+    const ks = hmac("SHA256", encKey, blkIn);
+    for(let i = 0; i < 32 && off + i < plain.length; i++){
+      cipher[off + i] = plain[off + i] ^ ks[i];
+    }
+  }
+  const macIn = new Uint8Array(salt.length + nonce.length + cipher.length);
+  macIn.set(salt, 0); macIn.set(nonce, 16); macIn.set(cipher, 32);
+  const tag = hmac("SHA256", macKey, macIn);
+  return {
+    format: "rikka-2fa-backup-v1",
+    encrypted: true,
+    kdf: "PBKDF2-HMAC-SHA256",
+    iterations: iters,
+    salt: bytesToB64(salt),
+    nonce: bytesToB64(nonce),
+    cipher: bytesToB64(cipher),
+    tag: bytesToB64(tag)
+  };
+}
+function decryptBackup(obj, password){
+  const salt = b64ToBytes(obj.salt);
+  const nonce = b64ToBytes(obj.nonce);
+  const cipher = b64ToBytes(obj.cipher);
+  const tag = b64ToBytes(obj.tag);
+  const iters = Number(obj.iterations) || 6000;
+  const keys = pbkdf2Sha256(password, salt, iters, 64);
+  const encKey = keys.slice(0, 32);
+  const macKey = keys.slice(32, 64);
+  const macIn = new Uint8Array(salt.length + nonce.length + cipher.length);
+  macIn.set(salt, 0); macIn.set(nonce, 16); macIn.set(cipher, 32);
+  const expect = hmac("SHA256", macKey, macIn);
+  let diff = 0;
+  for(let i = 0; i < 32; i++) diff |= (expect[i] ^ tag[i]);
+  if(diff !== 0) throw new Error("口令错误或备份文件已损坏");
+  const plain = new Uint8Array(cipher.length);
+  for(let off = 0, ctr = 0; off < cipher.length; off += 32, ctr++){
+    const blkIn = new Uint8Array(20);
+    blkIn.set(nonce, 0);
+    new DataView(blkIn.buffer).setUint32(16, ctr, false);
+    const ks = hmac("SHA256", encKey, blkIn);
+    for(let i = 0; i < 32 && off + i < cipher.length; i++){
+      plain[off + i] = cipher[off + i] ^ ks[i];
+    }
+  }
+  return dec.decode(plain);
+}
+
+/* =========================================================================
+   2. PURE-JS QR CODE GENERATOR (Byte Mode, ECC Level L, Versions 1..10)
+      Spec-compliant ISO/IEC 18004 for otpauth://totp/... URIs
+   ========================================================================= */
+const QR_GF_EXP = new Uint8Array(512);
+const QR_GF_LOG = new Uint8Array(256);
+(function initQrGf(){
+  let x = 1;
+  for(let i = 0; i < 255; i++){
+    QR_GF_EXP[i] = x;
+    QR_GF_LOG[x] = i;
+    x <<= 1;
+    if(x & 0x100) x ^= 0x11d;
+  }
+  for(let i = 255; i < 512; i++) QR_GF_EXP[i] = QR_GF_EXP[i - 255];
+})();
+function qrGfMul(a, b){
+  if(a === 0 || b === 0) return 0;
+  return QR_GF_EXP[QR_GF_LOG[a] + QR_GF_LOG[b]];
+}
+function qrRsGenPoly(ecCount){
+  let poly = [1];
+  for(let i = 0; i < ecCount; i++){
+    const next = new Array(poly.length + 1).fill(0);
+    const factor = QR_GF_EXP[i];
+    for(let j = 0; j < poly.length; j++){
+      next[j] ^= poly[j];
+      next[j + 1] ^= qrGfMul(poly[j], factor);
+    }
+    poly = next;
+  }
+  return poly;
+}
+function qrRsEncode(data, ecCount){
+  const gen = qrRsGenPoly(ecCount);
+  const res = new Uint8Array(data.length + ecCount);
+  res.set(data, 0);
+  for(let i = 0; i < data.length; i++){
+    const coef = res[i];
+    if(coef !== 0){
+      for(let j = 0; j < gen.length; j++) res[i + j] ^= qrGfMul(gen[j], coef);
+    }
+  }
+  return res.slice(data.length);
+}
+
+/* Version table for ECC Level L: [totalCodewords, ecPerBlock, [[numBlocks, dataCW], ...], alignCenters] */
+const QR_VER_L = [
+  null,
+  [26,  7,  [[1,19]], []],
+  [44,  10, [[1,34]], [6,18]],
+  [70,  15, [[1,55]], [6,22]],
+  [100, 20, [[1,80]], [6,26]],
+  [134, 26, [[1,108]], [6,30]],
+  [172, 18, [[2,68]], [6,34]],
+  [196, 20, [[2,78]], [6,22,38]],
+  [242, 24, [[2,97]], [6,24,42]],
+  [292, 30, [[2,116]], [6,26,46]],
+  [346, 18, [[2,68],[2,69]], [6,28,50]],
+  [404, 20, [[4,81]], [6,30,54]],
+  [466, 24, [[2,92],[2,93]], [6,32,58]]
+];
+
+function qrFormatBits(ecBits, mask){
+  let data = (ecBits << 3) | mask;
+  let d = data << 10;
+  for(let i = 4; i >= 0; i--){
+    if((d >>> (i + 10)) & 1) d ^= (0x537 << i);
+  }
+  return ((data << 10) | d) ^ 0x5412;
+}
+function qrVersionBits(ver){
+  let d = ver << 12;
+  for(let i = 5; i >= 0; i--){
+    if((d >>> (i + 12)) & 1) d ^= (0x1f25 << i);
+  }
+  return (ver << 12) | d;
+}
+
+function makeQrMatrix(text){
+  const bytes = enc.encode(text);
+  let ver = 0;
+  for(let v = 1; v < QR_VER_L.length; v++){
+    const blocks = QR_VER_L[v][2];
+    const cap = blocks.reduce((s, b) => s + b[0] * b[1], 0);
+    const lenBits = v < 10 ? 8 : 16;
+    if(4 + lenBits + bytes.length * 8 <= cap * 8){ ver = v; break; }
+  }
+  if(!ver) throw new Error("内容过长，超出二维码容量");
+  const info = QR_VER_L[ver];
+  const ecPerBlock = info[1];
+  const blockSpec = info[2];
+  const alignPos = info[3];
+  const dataCap = blockSpec.reduce((s, b) => s + b[0] * b[1], 0);
+
+  /* Bit stream: mode 0100 (Byte), length, bytes, terminator, pad */
+  const bits = [];
+  function pushBits(val, len){
+    for(let i = len - 1; i >= 0; i--) bits.push((val >>> i) & 1);
+  }
+  pushBits(0b0100, 4);
+  pushBits(bytes.length, ver < 10 ? 8 : 16);
+  for(let i = 0; i < bytes.length; i++) pushBits(bytes[i], 8);
+  const rem = dataCap * 8 - bits.length;
+  for(let i = 0; i < Math.min(4, rem); i++) bits.push(0);
+  while(bits.length % 8 !== 0) bits.push(0);
+  const dataCW = [];
+  for(let i = 0; i < bits.length; i += 8){
+    let b = 0;
+    for(let j = 0; j < 8; j++) b = (b << 1) | bits[i + j];
+    dataCW.push(b);
+  }
+  const pads = [0xEC, 0x11];
+  let pi = 0;
+  while(dataCW.length < dataCap){ dataCW.push(pads[pi++ & 1]); }
+
+  /* Split into RS blocks & interleave */
+  const dBlocks = [], eBlocks = [];
+  let ptr = 0;
+  for(const [cnt, dcw] of blockSpec){
+    for(let b = 0; b < cnt; b++){
+      const slice = new Uint8Array(dataCW.slice(ptr, ptr + dcw));
+      ptr += dcw;
+      dBlocks.push(slice);
+      eBlocks.push(qrRsEncode(slice, ecPerBlock));
+    }
+  }
+  const finalCW = [];
+  const maxD = Math.max(...dBlocks.map(b => b.length));
+  for(let i = 0; i < maxD; i++){
+    for(const b of dBlocks) if(i < b.length) finalCW.push(b[i]);
+  }
+  for(let i = 0; i < ecPerBlock; i++){
+    for(const b of eBlocks) finalCW.push(b[i]);
+  }
+
+  /* Matrix setup */
+  const size = ver * 4 + 17;
+  const mat = Array.from({length:size}, ()=>new Int8Array(size));
+  const isFunc = Array.from({length:size}, ()=>new Uint8Array(size));
+  function setMod(r, c, v, fn){
+    if(r < 0 || c < 0 || r >= size || c >= size) return;
+    mat[r][c] = v ? 1 : 0;
+    if(fn) isFunc[r][c] = 1;
+  }
+  function drawFinder(r0, c0){
+    for(let dr = -1; dr <= 7; dr++){
+      for(let dc = -1; dc <= 7; dc++){
+        const r = r0 + dr, c = c0 + dc;
+        if(r < 0 || c < 0 || r >= size || c >= size) continue;
+        const on = (dr >= 0 && dr <= 6 && dc >= 0 && dc <= 6) &&
+          (dr === 0 || dr === 6 || dc === 0 || dc === 6 || (dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4));
+        setMod(r, c, on ? 1 : 0, true);
+      }
+    }
+  }
+  drawFinder(0, 0);
+  drawFinder(0, size - 7);
+  drawFinder(size - 7, 0);
+
+  /* Alignment patterns */
+  for(let i = 0; i < alignPos.length; i++){
+    for(let j = 0; j < alignPos.length; j++){
+      const r0 = alignPos[i], c0 = alignPos[j];
+      if((r0 <= 8 && c0 <= 8) || (r0 <= 8 && c0 >= size - 9) || (r0 >= size - 9 && c0 <= 8)) continue;
+      for(let dr = -2; dr <= 2; dr++){
+        for(let dc = -2; dc <= 2; dc++){
+          const d = Math.max(Math.abs(dr), Math.abs(dc));
+          setMod(r0 + dr, c0 + dc, d === 0 || d === 2 ? 1 : 0, true);
+        }
+      }
+    }
+  }
+
+  /* Timing patterns & dark module */
+  for(let i = 8; i < size - 8; i++){
+    if(!isFunc[6][i]) setMod(6, i, (i & 1) === 0 ? 1 : 0, true);
+    if(!isFunc[i][6]) setMod(i, 6, (i & 1) === 0 ? 1 : 0, true);
+  }
+  setMod(size - 8, 8, 1, true);
+
+  /* Reserve format info */
+  for(let i = 0; i < 9; i++){
+    if(!isFunc[8][i]) isFunc[8][i] = 1;
+    if(!isFunc[i][8]) isFunc[i][8] = 1;
+  }
+  for(let i = size - 8; i < size; i++){
+    isFunc[8][i] = 1;
+    isFunc[i][8] = 1;
+  }
+  /* Version info if ver >= 7 */
+  if(ver >= 7){
+    const vb = qrVersionBits(ver);
+    for(let i = 0; i < 18; i++){
+      const bit = (vb >>> i) & 1;
+      const a = Math.floor(i / 3), b = size - 11 + (i % 3);
+      setMod(a, b, bit, true);
+      setMod(b, a, bit, true);
+    }
+  }
+
+  /* Place data bits in upward/downward zigzag */
+  let bitIdx = 0;
+  const totalBits = finalCW.length * 8;
+  for(let col = size - 1; col >= 1; col -= 2){
+    if(col === 6) col--;
+    const upward = ((size - 1 - col) % 4 === 0);
+    for(let step = 0; step < size; step++){
+      const r = upward ? (size - 1 - step) : step;
+      for(let dx = 0; dx < 2; dx++){
+        const c = col - dx;
+        if(!isFunc[r][c]){
+          const b = bitIdx < totalBits ? ((finalCW[bitIdx >> 3] >>> (7 - (bitIdx & 7))) & 1) : 0;
+          mat[r][c] = b;
+          bitIdx++;
+        }
+      }
+    }
+  }
+
+  /* Apply mask 0..7 and pick lowest penalty */
+  const maskFns = [
+    (r,c)=>((r+c)%2)===0,
+    (r,c)=>(r%2)===0,
+    (r,c)=>(c%3)===0,
+    (r,c)=>((r+c)%3)===0,
+    (r,c)=>((Math.floor(r/2)+Math.floor(c/3))%2)===0,
+    (r,c)=>(((r*c)%2)+((r*c)%3))===0,
+    (r,c)=>((((r*c)%2)+((r*c)%3))%2)===0,
+    (r,c)=>((((r+c)%2)+((r*c)%3))%2)===0
+  ];
+  function applyFormat(m, mask){
+    const fb = qrFormatBits(0b01, mask); /* ECC Level L = 01 */
+    for(let i = 0; i <= 5; i++) m[8][i] = (fb >>> (14 - i)) & 1;
+    m[8][7] = (fb >>> 8) & 1;
+    m[8][8] = (fb >>> 7) & 1;
+    m[7][8] = (fb >>> 6) & 1;
+    for(let i = 0; i <= 5; i++) m[5 - i][8] = (fb >>> (5 - i)) & 1;
+    for(let i = 0; i < 8; i++) m[8][size - 1 - i] = (fb >>> i) & 1;
+    for(let i = 0; i < 7; i++) m[size - 7 + i][8] = (fb >>> (14 - i)) & 1;
+  }
+  function penalty(m){
+    let p = 0, dark = 0;
+    for(let r = 0; r < size; r++){
+      let run = 1;
+      for(let c = 0; c < size; c++){
+        if(m[r][c]) dark++;
+        if(c > 0 && m[r][c] === m[r][c-1]) run++;
+        else { if(run >= 5) p += 3 + (run - 5); run = 1; }
+      }
+      if(run >= 5) p += 3 + (run - 5);
+    }
+    for(let c = 0; c < size; c++){
+      let run = 1;
+      for(let r = 1; r < size; r++){
+        if(m[r][c] === m[r-1][c]) run++;
+        else { if(run >= 5) p += 3 + (run - 5); run = 1; }
+      }
+      if(run >= 5) p += 3 + (run - 5);
+    }
+    for(let r = 0; r < size - 1; r++){
+      for(let c = 0; c < size - 1; c++){
+        const v = m[r][c];
+        if(v === m[r][c+1] && v === m[r+1][c] && v === m[r+1][c+1]) p += 3;
+      }
+    }
+    const pct = Math.abs((dark * 100 / (size * size)) - 50);
+    p += Math.floor(pct / 5) * 10;
+    return p;
+  }
+
+  let bestMat = null, bestScore = Infinity;
+  for(let mk = 0; mk < 8; mk++){
+    const cand = mat.map(row => new Int8Array(row));
+    const fn = maskFns[mk];
+    for(let r = 0; r < size; r++){
+      for(let c = 0; c < size; c++){
+        if(!isFunc[r][c] && fn(r, c)) cand[r][c] ^= 1;
+      }
+    }
+    applyFormat(cand, mk);
+    const sc = penalty(cand);
+    if(sc < bestScore){ bestScore = sc; bestMat = cand; }
+  }
+  return bestMat;
+}
+
+function drawQrToCanvas(canvas, text){
+  const mat = makeQrMatrix(text);
+  const n = mat.length;
+  const quiet = 4;
+  const total = n + quiet * 2;
+  const scale = Math.max(4, Math.floor(260 / total));
+  const px = total * scale;
+  canvas.width = px;
+  canvas.height = px;
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#FFFFFF";
+  ctx.fillRect(0, 0, px, px);
+  ctx.fillStyle = "#000000";
+  for(let r = 0; r < n; r++){
+    for(let c = 0; c < n; c++){
+      if(mat[r][c]) ctx.fillRect((c + quiet) * scale, (r + quiet) * scale, scale, scale);
+    }
+  }
+}
+
+/* =========================================================================
+   3. SMART INPUT PARSER (otpauth://, Base32, Delivery Strings, Multi-Line)
+   ========================================================================= */
+function parseOtpAuthUri(uri){
+  const u = new URL(uri.trim());
+  if(u.protocol !== "otpauth:") throw new Error("不是有效的 otpauth 链接");
+  const secret = cleanBase32(u.searchParams.get("secret") || "");
+  if(!isValidBase32(secret)) throw new Error("otpauth 链接中缺少有效 Base32 密钥");
+  const rawPath = decodeURIComponent(u.pathname.replace(/^\/+/, ""));
+  let issuer = u.searchParams.get("issuer") || "";
+  let account = rawPath;
+  if(rawPath.includes(":")){
+    const idx = rawPath.indexOf(":");
+    if(!issuer) issuer = rawPath.slice(0, idx).trim();
+    account = rawPath.slice(idx + 1).trim();
+  }
+  const digits = Number(u.searchParams.get("digits")) === 8 ? 8 : 6;
+  const period = Number(u.searchParams.get("period")) === 60 ? 60 : 30;
+  const algoRaw = (u.searchParams.get("algorithm") || "SHA1").toUpperCase().replace(/[^A-Z0-9]/g,"");
+  const algo = (algoRaw === "SHA256" || algoRaw === "SHA512") ? algoRaw : "SHA1";
+  const name = (issuer && account && account !== issuer) ? (issuer + " · " + account) : (account || issuer || "未命名 2FA");
+  return { name, issuer, secret, digits, period, algo, strippedPassword:false, source:"otpauth" };
+}
+
+function parseSingleLine(line, idx){
+  const raw = line.trim();
+  if(!raw) return null;
+
+  /* Case 1: otpauth:// URI anywhere in line */
+  const uriMatch = raw.match(/otpauth:\/\/totp\/[^\s]+/i);
+  if(uriMatch){
+    try { return parseOtpAuthUri(uriMatch[0]); } catch(_){}
+  }
+
+  /* Case 2: Pure Base32 (maybe with spaces/dashes) */
+  if(isValidBase32(raw) && !/[@:：]/.test(raw) && !raw.includes("----")){
+    const sec = cleanBase32(raw);
+    return { name: "即时密钥 #" + (idx + 1), issuer: "", secret: sec, digits: 6, period: 30, algo: "SHA1", strippedPassword:false, source:"base32" };
+  }
+
+  /* Case 3: Delivery format e.g. email----pass----2FA or email|pass|2FA or labeled text */
+  const sepParts = raw.split(/\s*(?:----|\|\||[|,\t;])\s*/).map(s => s.trim()).filter(Boolean);
+  if(sepParts.length >= 2){
+    /* Search from right to left for a Base32 secret (usually >= 16 chars, or >= 12 chars) */
+    for(let i = sepParts.length - 1; i >= 0; i--){
+      const cleaned = cleanBase32(sepParts[i]);
+      if(cleaned.length >= 12 && /^[A-Z2-7]+$/.test(cleaned)){
+        const label = sepParts[0] !== sepParts[i] ? sepParts[0] : ("导入账号 #" + (idx + 1));
+        const strippedPassword = sepParts.length >= 3;
+        return { name: label, issuer: "", secret: cleaned, digits: 6, period: 30, algo: "SHA1", strippedPassword, source:"delivery" };
+      }
+    }
+  }
+
+  /* Case 4: Natural Chinese/English text with explicit label like "2FA: XXXX" or "密钥：XXXX" */
+  const labeled = raw.match(/(?:2fa|totp|secret|密钥|秘钥|验证密钥|双重验证)[^A-Za-z2-7]{0,8}([A-Za-z2-7][A-Za-z2-7\s\-]{11,})/i);
+  if(labeled){
+    const sec = cleanBase32(labeled[1]);
+    if(isValidBase32(sec)){
+      const emailM = raw.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/);
+      return {
+        name: emailM ? emailM[0] : ("提取密钥 #" + (idx + 1)),
+        issuer: "",
+        secret: sec,
+        digits: 6, period: 30, algo: "SHA1",
+        strippedPassword: /(?:密码|pass|pwd)/i.test(raw),
+        source: "smart"
+      };
+    }
+  }
+
+  /* Case 5: Fallback regex scan for standalone Base32 token (>=16 chars) */
+  const tokens = raw.match(/\b[A-Za-z2-7]{16,64}\b/g);
+  if(tokens){
+    for(let i = tokens.length - 1; i >= 0; i--){
+      const cand = cleanBase32(tokens[i]);
+      if(isValidBase32(cand)){
+        const emailM = raw.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/);
+        return {
+          name: emailM ? emailM[0] : ("提取密钥 #" + (idx + 1)),
+          issuer: "",
+          secret: cand,
+          digits: 6, period: 30, algo: "SHA1",
+          strippedPassword: raw.length > cand.length + 6,
+          source: "smart"
+        };
+      }
+    }
+  }
+  return null;
+}
+
+function parseInputText(text){
+  const lines = String(text || "").split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+  if(!lines.length) return [];
+  /* If user pasted a multi-line labeled block containing only 1 secret (e.g. Email:\nPass:\n2FA:) */
+  if(lines.length > 1){
+    const perLine = [];
+    lines.forEach((ln, i) => {
+      const p = parseSingleLine(ln, i);
+      if(p) perLine.push(p);
+    });
+    if(perLine.length > 1) return perLine;
+    if(perLine.length === 1){
+      /* Enrich name with email from other lines if present */
+      const emailM = text.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/);
+      if(emailM && perLine[0].name.startsWith("提取") || perLine[0].name.startsWith("即时")){
+        perLine[0].name = emailM[0];
+      }
+      if(/(?:密码|pass|pwd)/i.test(text)) perLine[0].strippedPassword = true;
+      return perLine;
+    }
+    const whole = parseSingleLine(lines.join(" "), 0);
+    return whole ? [whole] : [];
+  }
+  const one = parseSingleLine(lines[0], 0);
+  return one ? [one] : [];
+}
+
+function buildOtpAuthUri(item){
+  const issuer = (item.issuer || "Rikka2FA").trim();
+  const label = encodeURIComponent(issuer + ":" + (item.name || "Account").trim());
+  const params = new URLSearchParams();
+  params.set("secret", cleanBase32(item.secret));
+  params.set("issuer", issuer);
+  if(item.algo && item.algo !== "SHA1") params.set("algorithm", item.algo);
+  if(Number(item.digits) === 8) params.set("digits", "8");
+  if(Number(item.period) === 60) params.set("period", "60");
+  return "otpauth://totp/" + label + "?" + params.toString();
+}
+
+/* =========================================================================
+   4. STATE & STORAGE (localStorage with safe memory fallback for file://)
+   ========================================================================= */
+const STORAGE_KEY = "rikka_2fa_vault_v1";
+const PREF_KEY = "rikka_2fa_prefs_v1";
+
+const memStore = {};
+function safeGet(k){
+  try { return window.localStorage.getItem(k); } catch(_){ return memStore[k] || null; }
+}
+function safeSet(k, v){
+  try { window.localStorage.setItem(k, v); return true; }
+  catch(_){ memStore[k] = v; return false; }
+}
+
+const state = {
+  vault: [],
+  parsed: [],
+  activeTag: "全部",
+  search: "",
+  privacyMask: false,
+  theme: "dark",
+  clockOffset: 0,
+  backupMode: "export",
+  currentQrUri: ""
+};
+
+function loadState(){
+  try {
+    const v = JSON.parse(safeGet(STORAGE_KEY) || "[]");
+    if(Array.isArray(v)) state.vault = v;
+  } catch(_){ state.vault = []; }
+  try {
+    const p = JSON.parse(safeGet(PREF_KEY) || "{}");
+    if(p.theme === "light" || p.theme === "dark") state.theme = p.theme;
+    if(typeof p.clockOffset === "number" && isFinite(p.clockOffset)) state.clockOffset = Math.trunc(p.clockOffset);
+  } catch(_){}
+  if(!safeSet("__rikka_test__", "1")){
+    document.getElementById("storageNote").textContent = "当前环境禁止本地存储，已回退内存模式（请及时导出备份）";
+  } else {
+    try { window.localStorage.removeItem("__rikka_test__"); } catch(_){}
+  }
+}
+
+function saveVault(){
+  safeSet(STORAGE_KEY, JSON.stringify(state.vault));
+}
+function savePrefs(){
+  safeSet(PREF_KEY, JSON.stringify({ theme: state.theme, clockOffset: state.clockOffset }));
+}
+
+/* =========================================================================
+   5. DOM HELPERS & UI RENDERING (Zero innerHTML with untrusted data)
+   ========================================================================= */
+const $ = id => document.getElementById(id);
+
+let toastTimer = null;
+function showToast(msg, isErr){
+  const el = $("toast");
+  el.textContent = msg;
+  el.className = "toast show" + (isErr ? " err" : "");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>{ el.className = "toast"; }, 2200);
+}
+
+async function copyText(text, successMsg){
+  if(!text) return;
+  try {
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      await navigator.clipboard.writeText(text);
+    } else {
+      const ta = document.createElement("textarea");
+      ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select(); document.execCommand("copy");
+      document.body.removeChild(ta);
+    }
+    showToast(successMsg || ("已复制：" + text));
+  } catch(_){
+    showToast("复制失败，请手动选中复制", true);
+  }
+}
+
+function maskSecret(sec){
+  const s = cleanBase32(sec);
+  if(state.privacyMask) return "••••••••••••••••";
+  if(s.length <= 8) return s;
+  return s.slice(0, 4) + "••••" + s.slice(-4);
+}
+
+function applyTheme(){
+  document.documentElement.setAttribute("data-theme", state.theme);
+  $("btnTheme").textContent = state.theme === "dark" ? "浅色模式" : "深色模式";
+}
+
+function applyPrivacy(){
+  $("btnPrivacy").textContent = state.privacyMask ? "隐私遮罩：开" : "隐私遮罩：关";
+  $("secretInput").classList.toggle("masked", state.privacyMask);
+  renderBatchTable();
+  renderVault();
+  updateInstantLive();
+}
+
+function updateOffsetBadge(){
+  $("offsetBadge").textContent = state.clockOffset ? ("(补偿 " + (state.clockOffset > 0 ? "+" : "") + state.clockOffset + "s)") : "";
+}
+
+function getCurrentInstantConfig(){
+  if(!state.parsed.length) return null;
+  const base = state.parsed[0];
+  const customName = $("optLabel").value.trim();
+  return {
+    name: customName || base.name,
+    issuer: base.issuer || "",
+    secret: base.secret,
+    digits: Number($("optDigits").value) || base.digits || 6,
+    period: Number($("optPeriod").value) || base.period || 30,
+    algo: $("optAlgo").value || base.algo || "SHA1"
+  };
+}
+
+function handleInputChange(){
+  const raw = $("secretInput").value;
+  $("charCount").textContent = raw.length + " 字符";
+  const notice = $("parseNotice");
+  const nText = $("parseNoticeText");
+  const nMeta = $("parseNoticeMeta");
+
+  if(!raw.trim()){
+    state.parsed = [];
+    notice.className = "parse-notice";
+    renderBatchTable();
+    updateInstantLive();
+    return;
+  }
+
+  const list = parseInputText(raw);
+  state.parsed = list;
+
+  if(!list.length){
+    notice.className = "parse-notice show err";
+    nText.textContent = "未识别到有效的 Base32 2FA 密钥（至少 8 位，仅含 A-Z 与 2-7）。";
+    nMeta.textContent = "CHECK INPUT";
+  } else if(list.length === 1){
+    const item = list[0];
+    $("optDigits").value = String(item.digits || 6);
+    $("optPeriod").value = String(item.period || 30);
+    $("optAlgo").value = item.algo || "SHA1";
+    notice.className = "parse-notice show ok";
+    if(item.strippedPassword){
+      nText.textContent = "已智能提取 2FA 密钥，并自动剥离多余的账号密码字段！";
+      nMeta.textContent = "SAFE EXTRACT";
+    } else if(item.source === "otpauth"){
+      nText.textContent = "已解析 otpauth:// 标准链接，自动同步平台与算法参数。";
+      nMeta.textContent = "OTPAUTH OK";
+    } else {
+      nText.textContent = "Base32 密钥校验通过，已开始本地实时算码。";
+      nMeta.textContent = item.secret.length + " CHARS";
+    }
+  } else {
+    notice.className = "parse-notice show warn";
+    nText.textContent = "已批量识别出 " + list.length + " 组 2FA 密钥！下方表格实时跳码，可一键全部存入保管库。";
+    nMeta.textContent = "BATCH × " + list.length;
+  }
+
+  renderBatchTable();
+  updateInstantLive();
+}
+
+function updateInstantLive(){
+  const cfg = getCurrentInstantConfig();
+  const box = $("codeDisplayBox");
+  const otpEl = $("liveOtp");
+  const hintEl = $("liveHint");
+  const remainEl = $("liveRemain");
+  const nextEl = $("liveNext");
+  const barEl = $("liveBar");
+
+  if(!cfg){
+    box.className = "code-display-box empty";
+    $("liveName").textContent = "等待输入 2FA 密钥…";
+    $("liveSecretShort").textContent = "";
+    $("liveAlgoBadge").textContent = "SHA-1 · 30s · 6位";
+    otpEl.textContent = "--- ---";
+    hintEl.textContent = "粘贴左侧密钥后，点击此处数字即可一键复制";
+    remainEl.textContent = "--s";
+    remainEl.className = "timer-sec";
+    nextEl.textContent = "------";
+    barEl.style.width = "0%";
+    barEl.className = "progress-fill";
+    return;
+  }
+
+  try {
+    const cur = generateTOTP(cfg.secret, cfg);
+    const nxt = generateTOTP(cfg.secret, Object.assign({}, cfg, { stepOffset: 1 }));
+    const urgent = cur.remain <= 5;
+    box.className = "code-display-box" + (urgent ? " urgent" : "");
+    $("liveName").textContent = cfg.name;
+    $("liveSecretShort").textContent = maskSecret(cfg.secret);
+    $("liveAlgoBadge").textContent = cfg.algo + " · " + cfg.period + "s · " + cfg.digits + "位";
+    otpEl.textContent = formatOtp(cur.code);
+    box.dataset.code = cur.code;
+    hintEl.textContent = urgent ? "即将刷新，也可直接复制下方下一轮预告码" : "点击大数字一键复制 · 本机离线计算";
+    remainEl.textContent = cur.remain + "s";
+    remainEl.className = "timer-sec" + (urgent ? " urgent" : "");
+    nextEl.textContent = formatOtp(nxt.code);
+    barEl.style.width = ((cur.remain / cur.period) * 100).toFixed(1) + "%";
+    barEl.className = "progress-fill" + (urgent ? " urgent" : "");
+  } catch(e){
+    box.className = "code-display-box empty";
+    otpEl.textContent = "ERROR";
+    hintEl.textContent = e.message || "密钥解析失败";
+  }
+}
+
+function renderBatchTable(){
+  const panel = $("batchPanel");
+  const tbody = $("batchTbody");
+  tbody.textContent = "";
+  if(state.parsed.length <= 1){
+    panel.classList.remove("show");
+    return;
+  }
+  panel.classList.add("show");
+  $("batchTitle").textContent = "已识别到 " + state.parsed.length + " 组 2FA 密钥（实时同步跳码）";
+
+  state.parsed.forEach((item, idx) => {
+    const tr = document.createElement("tr");
+    const tdIdx = document.createElement("td"); tdIdx.textContent = String(idx + 1);
+    const tdName = document.createElement("td"); tdName.textContent = item.name;
+    const tdSec = document.createElement("td"); tdSec.style.fontFamily = "var(--mono)"; tdSec.textContent = maskSecret(item.secret);
+
+    const tdOtp = document.createElement("td");
+    const spanOtp = document.createElement("span");
+    spanOtp.className = "batch-otp";
+    spanOtp.dataset.batchIdx = String(idx);
+    spanOtp.title = "点击复制验证码";
+    spanOtp.addEventListener("click", () => {
+      if(spanOtp.dataset.code) copyText(spanOtp.dataset.code, "已复制 " + item.name + "：" + spanOtp.dataset.code);
+    });
+    tdOtp.appendChild(spanOtp);
+
+    const tdNext = document.createElement("td");
+    tdNext.style.fontFamily = "var(--mono)";
+    tdNext.style.color = "var(--text-2)";
+    tdNext.dataset.batchNext = String(idx);
+
+    const tdAct = document.createElement("td");
+    const btnQr = document.createElement("button");
+    btnQr.className = "btn btn-sm";
+    btnQr.type = "button";
+    btnQr.textContent = "二维码";
+    btnQr.addEventListener("click", () => openQrModal(item));
+    tdAct.appendChild(btnQr);
+
+    tr.append(tdIdx, tdName, tdSec, tdOtp, tdNext, tdAct);
+    tbody.appendChild(tr);
+  });
+  tickBatchCodes();
+}
+
+function tickBatchCodes(){
+  if(state.parsed.length <= 1) return;
+  const otps = $("batchTbody").querySelectorAll("[data-batch-idx]");
+  const nxts = $("batchTbody").querySelectorAll("[data-batch-next]");
+  otps.forEach((el, i) => {
+    const item = state.parsed[i];
+    if(!item) return;
+    try {
+      const cur = generateTOTP(item.secret, item);
+      const nxt = generateTOTP(item.secret, Object.assign({}, item, { stepOffset: 1 }));
+      el.textContent = formatOtp(cur.code);
+      el.dataset.code = cur.code;
+      el.classList.toggle("urgent", cur.remain <= 5);
+      if(nxts[i]) nxts[i].textContent = formatOtp(nxt.code);
+    } catch(_){ el.textContent = "ERR"; }
+  });
+}
+
+function renderTagPills(){
+  const wrap = $("tagPills");
+  wrap.textContent = "";
+  const tags = ["全部", "AI账号", "邮箱", "开发/云", "业务/临时", "其他"];
+  tags.forEach(t => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "tag-pill" + (state.activeTag === t ? " active" : "");
+    btn.textContent = t;
+    btn.addEventListener("click", () => {
+      state.activeTag = t;
+      renderTagPills();
+      renderVault();
+    });
+    wrap.appendChild(btn);
+  });
+}
+
+function getFilteredVault(){
+  const q = state.search.trim().toLowerCase();
+  return state.vault
+    .filter(it => {
+      if(state.activeTag !== "全部" && (it.tag || "其他") !== state.activeTag) return false;
+      if(!q) return true;
+      return (it.name || "").toLowerCase().includes(q) ||
+             (it.issuer || "").toLowerCase().includes(q) ||
+             (it.tag || "").toLowerCase().includes(q);
+    })
+    .sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || (b.createdAt || 0) - (a.createdAt || 0));
+}
+
+function renderVault(){
+  $("vaultCount").textContent = state.vault.length + " 个账号";
+  const grid = $("vaultGrid");
+  grid.textContent = "";
+  const list = getFilteredVault();
+
+  if(!list.length){
+    const empty = document.createElement("div");
+    empty.className = "empty-vault";
+    empty.style.gridColumn = "1 / -1";
+    const strong = document.createElement("strong");
+    strong.textContent = state.vault.length ? "没有匹配当前筛选条件的 2FA 账号" : "本地保管库还是空的";
+    const p = document.createElement("span");
+    p.textContent = state.vault.length
+      ? "试试清空搜索词或切换回「全部」分组。"
+      : "在上方粘贴任意 2FA 密钥并点击「+ 存入本地保管库」，即可在这里像验证器 App 一样多账号同屏实时跳码！";
+    empty.append(strong, p);
+    grid.appendChild(empty);
+    return;
+  }
+
+  list.forEach(item => {
+    const card = document.createElement("article");
+    card.className = "vault-card" + (item.pinned ? " pinned" : "");
+    card.dataset.vaultId = item.id;
+
+    const top = document.createElement("div");
+    top.className = "vc-top";
+    const info = document.createElement("div");
+    const nameEl = document.createElement("div");
+    nameEl.className = "vc-name";
+    nameEl.textContent = (item.pinned ? "★ " : "") + item.name;
+    const subEl = document.createElement("div");
+    subEl.className = "vc-sub";
+    subEl.textContent = (item.issuer ? (item.issuer + " · ") : "") + maskSecret(item.secret);
+    info.append(nameEl, subEl);
+    const tagEl = document.createElement("span");
+    tagEl.className = "vc-tag";
+    tagEl.textContent = item.tag || "其他";
+    top.append(info, tagEl);
+
+    const codeBox = document.createElement("div");
+    codeBox.className = "vc-code-box";
+    codeBox.title = "点击一键复制 6 位验证码";
+    const otpEl = document.createElement("div");
+    otpEl.className = "vc-otp";
+    otpEl.dataset.vcOtp = item.id;
+    const rightMeta = document.createElement("div");
+    rightMeta.className = "vc-right-meta";
+    const remEl = document.createElement("div");
+    remEl.dataset.vcRem = item.id;
+    const nxtEl = document.createElement("div");
+    nxtEl.className = "vc-next";
+    nxtEl.dataset.vcNext = item.id;
+    rightMeta.append(remEl, nxtEl);
+    codeBox.append(otpEl, rightMeta);
+    codeBox.addEventListener("click", () => {
+      const code = otpEl.dataset.code;
+      if(code) copyText(code, "已复制 " + item.name + "：" + code);
+    });
+
+    const bar = document.createElement("div");
+    bar.className = "vc-bar";
+    const barFill = document.createElement("div");
+    barFill.className = "vc-bar-fill";
+    barFill.dataset.vcBar = item.id;
+    bar.appendChild(barFill);
+
+    const foot = document.createElement("div");
+    foot.className = "vc-foot";
+    const fl = document.createElement("div");
+    fl.className = "vc-foot-left";
+    const fr = document.createElement("div");
+    fr.className = "vc-foot-right";
+
+    const btnPin = document.createElement("button");
+    btnPin.className = "btn btn-sm"; btnPin.type = "button";
+    btnPin.textContent = item.pinned ? "取消置顶" : "置顶";
+    btnPin.addEventListener("click", () => {
+      item.pinned = !item.pinned;
+      saveVault(); renderVault();
+    });
+
+    const btnQr = document.createElement("button");
+    btnQr.className = "btn btn-sm"; btnQr.type = "button";
+    btnQr.textContent = "二维码";
+    btnQr.addEventListener("click", () => openQrModal(item));
+
+    const btnEdit = document.createElement("button");
+    btnEdit.className = "btn btn-sm"; btnEdit.type = "button";
+    btnEdit.textContent = "编辑";
+    btnEdit.addEventListener("click", () => openEditModal(item));
+
+    const btnDel = document.createElement("button");
+    btnDel.className = "btn btn-danger btn-sm"; btnDel.type = "button";
+    btnDel.textContent = "删";
+    btnDel.addEventListener("click", () => {
+      if(window.confirm("确认从本地保管库删除「" + item.name + "」？")){
+        state.vault = state.vault.filter(x => x.id !== item.id);
+        saveVault(); renderVault();
+        showToast("已删除 " + item.name);
+      }
+    });
+
+    fl.append(btnPin, btnQr);
+    fr.append(btnEdit, btnDel);
+    foot.append(fl, fr);
+
+    card.append(top, codeBox, bar, foot);
+    grid.appendChild(card);
+  });
+
+  tickVaultCodes();
+}
+
+function tickVaultCodes(){
+  state.vault.forEach(item => {
+    const otpEl = document.querySelector('[data-vc-otp="' + item.id + '"]');
+    if(!otpEl) return;
+    const remEl = document.querySelector('[data-vc-rem="' + item.id + '"]');
+    const nxtEl = document.querySelector('[data-vc-next="' + item.id + '"]');
+    const barEl = document.querySelector('[data-vc-bar="' + item.id + '"]');
+    try {
+      const cur = generateTOTP(item.secret, item);
+      const nxt = generateTOTP(item.secret, Object.assign({}, item, { stepOffset: 1 }));
+      const urgent = cur.remain <= 5;
+      otpEl.textContent = formatOtp(cur.code);
+      otpEl.dataset.code = cur.code;
+      otpEl.classList.toggle("urgent", urgent);
+      if(remEl) remEl.textContent = cur.remain + "s";
+      if(nxtEl) nxtEl.textContent = "下轮 " + nxt.code;
+      if(barEl){
+        barEl.style.width = ((cur.remain / cur.period) * 100).toFixed(1) + "%";
+        barEl.classList.toggle("urgent", urgent);
+      }
+    } catch(_){
+      otpEl.textContent = "ERR";
+    }
+  });
+}
+
+function tickAll(){
+  const d = new Date(Date.now() + state.clockOffset * 1000);
+  const hh = String(d.getHours()).padStart(2, "0");
+  const mm = String(d.getMinutes()).padStart(2, "0");
+  const ss = String(d.getSeconds()).padStart(2, "0");
+  $("liveClock").textContent = hh + ":" + mm + ":" + ss;
+  updateInstantLive();
+  tickBatchCodes();
+  tickVaultCodes();
+}
+
+/* =========================================================================
+   6. MODALS (QR, Edit/Add, Backup, Clock)
+   ========================================================================= */
+function openModal(id){ $(id).classList.add("open"); }
+function closeModal(id){ $(id).classList.remove("open"); }
+
+document.querySelectorAll("[data-close]").forEach(btn => {
+  btn.addEventListener("click", () => closeModal(btn.dataset.close));
+});
+document.querySelectorAll(".modal-backdrop").forEach(bd => {
+  bd.addEventListener("click", e => { if(e.target === bd) bd.classList.remove("open"); });
+});
+
+function openQrModal(item){
+  if(!item || !isValidBase32(item.secret)){
+    showToast("请先输入有效的 2FA 密钥", true);
+    return;
+  }
+  const uri = buildOtpAuthUri(item);
+  state.currentQrUri = uri;
+  $("qrModalTitle").textContent = "扫码导入验证器 · " + (item.name || "2FA");
+  $("qrUriText").textContent = state.privacyMask ? "otpauth://totp/•••••• (已开启隐私遮罩)" : uri;
+  try {
+    drawQrToCanvas($("qrCanvas"), uri);
+    openModal("qrModal");
+  } catch(e){
+    showToast("生成二维码失败：" + e.message, true);
+  }
+}
+
+function openEditModal(item){
+  const isNew = !item || !item.id;
+  $("editModalTitle").textContent = isNew ? "保存到本地保管库" : "编辑 2FA 条目";
+  $("editId").value = isNew ? "" : item.id;
+  $("editName").value = (item && item.name) ? item.name : "";
+  $("editIssuer").value = (item && item.issuer) ? item.issuer : "";
+  $("editTag").value = (item && item.tag) ? item.tag : "AI账号";
+  $("editSecret").value = (item && item.secret) ? cleanBase32(item.secret) : "";
+  $("editDigits").value = String((item && item.digits) || 6);
+  $("editPeriod").value = String((item && item.period) || 30);
+  $("editAlgo").value = (item && item.algo) || "SHA1";
+  openModal("editModal");
+}
+
+$("btnCommitEdit").addEventListener("click", () => {
+  const id = $("editId").value;
+  const name = $("editName").value.trim() || "未命名 2FA";
+  const issuer = $("editIssuer").value.trim();
+  const tag = $("editTag").value;
+  const secret = cleanBase32($("editSecret").value);
+  const digits = Number($("editDigits").value) === 8 ? 8 : 6;
+  const period = Number($("editPeriod").value) === 60 ? 60 : 30;
+  const algo = $("editAlgo").value || "SHA1";
+
+  if(!isValidBase32(secret)){
+    showToast("密钥格式无效：必须是至少 8 位的 Base32 字符（A-Z, 2-7）", true);
+    return;
+  }
+
+  if(id){
+    const target = state.vault.find(x => x.id === id);
+    if(target){
+      Object.assign(target, { name, issuer, tag, secret, digits, period, algo });
+    }
+    showToast("已更新 " + name);
+  } else {
+    state.vault.push({
+      id: "v_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 6),
+      name, issuer, tag, secret, digits, period, algo,
+      pinned: false,
+      createdAt: Date.now()
+    });
+    showToast("已存入本地保管库：" + name);
+  }
+  saveVault();
+  renderVault();
+  closeModal("editModal");
+});
+
+/* Backup export / import */
+function openBackupModal(mode){
+  state.backupMode = mode;
+  $("backupModalTitle").textContent = mode === "export" ? "加密导出本地保管库" : "导入 2FA 备份";
+  $("backupExportBody").style.display = mode === "export" ? "flex" : "none";
+  $("backupImportBody").style.display = mode === "import" ? "flex" : "none";
+  $("btnCommitBackup").textContent = mode === "export" ? "下载备份文件" : "开始导入";
+  $("exportPwd").value = "";
+  $("importPwd").value = "";
+  $("importRaw").value = "";
+  $("importFile").value = "";
+  openModal("backupModal");
+}
+
+$("btnCommitBackup").addEventListener("click", async () => {
+  if(state.backupMode === "export"){
+    if(!state.vault.length){
+      showToast("保管库为空，无需导出", true);
+      return;
+    }
+    const pwd = $("exportPwd").value;
+    let payload;
+    if(pwd && pwd.length > 0){
+      if(pwd.length < 4){ showToast("加密口令至少 4 位，或留空导出明文", true); return; }
+      payload = encryptBackup(JSON.stringify({ items: state.vault, exportedAt: new Date().toISOString() }), pwd);
+    } else {
+      payload = { format: "rikka-2fa-backup-v1", encrypted: false, exportedAt: new Date().toISOString(), items: state.vault };
+    }
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "rikka-2fa-backup-" + new Date().toISOString().slice(0,10) + (pwd ? ".enc.json" : ".json");
+    a.click();
+    setTimeout(()=>URL.revokeObjectURL(url), 1000);
+    closeModal("backupModal");
+    showToast(pwd ? "已导出加密备份文件" : "已导出明文备份文件");
+    return;
+  }
+
+  /* Import */
+  let text = $("importRaw").value.trim();
+  const file = $("importFile").files && $("importFile").files[0];
+  if(!text && file){
+    text = await file.text();
+  }
+  if(!text){ showToast("请选择备份文件或粘贴内容", true); return; }
+
+  let importedItems = [];
+  if(text.startsWith("{")){
+    try {
+      let obj = JSON.parse(text);
+      if(obj.encrypted){
+        const pwd = $("importPwd").value;
+        if(!pwd){ showToast("这是加密备份，请填写解密口令", true); return; }
+        const decrypted = decryptBackup(obj, pwd);
+        obj = JSON.parse(decrypted);
+      }
+      if(Array.isArray(obj.items)) importedItems = obj.items;
+    } catch(e){
+      showToast("导入失败：" + e.message, true);
+      return;
+    }
+  } else {
+    importedItems = parseInputText(text);
+  }
+
+  let added = 0;
+  const existingSecrets = new Set(state.vault.map(x => cleanBase32(x.secret)));
+  importedItems.forEach(it => {
+    const sec = cleanBase32(it.secret);
+    if(!isValidBase32(sec) || existingSecrets.has(sec)) return;
+    existingSecrets.add(sec);
+    state.vault.push({
+      id: "v_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 6),
+      name: it.name || "导入账号",
+      issuer: it.issuer || "",
+      tag: it.tag || "其他",
+      secret: sec,
+      digits: Number(it.digits) === 8 ? 8 : 6,
+      period: Number(it.period) === 60 ? 60 : 30,
+      algo: (it.algo === "SHA256" || it.algo === "SHA512") ? it.algo : "SHA1",
+      pinned: !!it.pinned,
+      createdAt: Date.now()
+    });
+    added++;
+  });
+  saveVault();
+  renderVault();
+  closeModal("backupModal");
+  showToast(added ? ("成功导入 " + added + " 个新 2FA 条目（重复已自动跳过）") : "未导入新条目（可能已存在或格式无效）", !added);
+});
+
+/* Clock calibration */
+$("btnClockModal").addEventListener("click", () => {
+  $("clockOffsetInput").value = String(state.clockOffset);
+  openModal("clockModal");
+});
+$("btnResetOffset").addEventListener("click", () => {
+  $("clockOffsetInput").value = "0";
+});
+$("btnSaveOffset").addEventListener("click", () => {
+  const v = parseInt($("clockOffsetInput").value, 10) || 0;
+  state.clockOffset = v;
+  savePrefs();
+  updateOffsetBadge();
+  tickAll();
+  closeModal("clockModal");
+  showToast("时钟补偿已设为 " + v + " 秒");
+});
+$("btnCheckNetTime").addEventListener("click", async () => {
+  const resEl = $("clockCheckResult");
+  resEl.textContent = "正在通过公开时间接口核对 UTC 时间…";
+  try {
+    const t0 = Date.now();
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 6000);
+    const r = await fetch("https://worldtimeapi.org/api/timezone/Etc/UTC", { signal: ctrl.signal });
+    clearTimeout(timer);
+    const t1 = Date.now();
+    if(!r.ok) throw new Error("HTTP " + r.status);
+    const data = await r.json();
+    const serverMs = new Date(data.utc_datetime).getTime();
+    const localMid = (t0 + t1) / 2;
+    const diffSec = Math.round((serverMs - localMid) / 1000);
+    resEl.textContent = "检测完成：标准 UTC 与本机相差 " + (diffSec >= 0 ? "+" : "") + diffSec + " 秒。" +
+      (Math.abs(diffSec) <= 3 ? "（本机时钟非常准确，无需补偿！）" : "（建议填入 " + diffSec + " 并保存补偿）");
+    if(Math.abs(diffSec) > 3) $("clockOffsetInput").value = String(diffSec);
+  } catch(_){
+    resEl.textContent = "未能连接公共时间接口（可能处于离线或代理环境），仍可手动调整偏移秒数，或开启系统自动校准时间。";
+  }
+});
+
+/* =========================================================================
+   7. BUTTON EVENT BINDINGS & HASH CLIENT SHARE LINK (#s=...&n=...)
+   ========================================================================= */
+$("secretInput").addEventListener("input", handleInputChange);
+["optLabel","optDigits","optPeriod","optAlgo"].forEach(id => {
+  $(id).addEventListener("input", updateInstantLive);
+  $(id).addEventListener("change", updateInstantLive);
+});
+
+$("btnAdvToggle").addEventListener("click", () => {
+  const wrap = $("advWrap");
+  const open = wrap.style.display === "none";
+  wrap.style.display = open ? "block" : "none";
+  $("btnAdvToggle").textContent = open ? "收起高级参数 ▴" : "高级参数 ▾";
+});
+
+$("btnPaste").addEventListener("click", async () => {
+  try {
+    const txt = await navigator.clipboard.readText();
+    if(!txt){ showToast("剪贴板是空的", true); return; }
+    $("secretInput").value = txt;
+    handleInputChange();
+    showToast("已从剪贴板粘贴并解码");
+  } catch(_){
+    showToast("浏览器限制读取剪贴板，请直接在输入框按 Ctrl+V 粘贴", true);
+    $("secretInput").focus();
+  }
+});
+
+$("btnSubmitKey").addEventListener("click", () => {
+  handleInputChange();
+  const c = $("codeDisplayBox").dataset.code;
+  if(c) showToast("实时验证码已就绪：" + c + "（点击右侧大数字可复制）");
+  else showToast("请先在输入框粘贴 2FA 密钥", true);
+});
+
+/* Export clean zero-ad 3-step tutorial PNG for sending to clients in QQ/WeChat */
+function drawGuidePng(){
+  const W = 1080, H = 760;
+  const cvs = document.createElement("canvas");
+  cvs.width = W; cvs.height = H;
+  const ctx = cvs.getContext("2d");
+
+  ctx.fillStyle = "#101215";
+  ctx.fillRect(0, 0, W, H);
+
+  /* Subtle industrial grid */
+  ctx.strokeStyle = "rgba(255,255,255,0.04)";
+  ctx.lineWidth = 1;
+  for(let x = 0; x < W; x += 36){ ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+  for(let y = 0; y < H; y += 36){ ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+
+  /* Top yellow bar */
+  ctx.fillStyle = "#FFFA00";
+  ctx.fillRect(0, 0, W, 6);
+
+  /* Header */
+  ctx.fillStyle = "#FFFA00";
+  ctx.fillRect(42, 34, 84, 30);
+  ctx.fillStyle = "#101215";
+  ctx.font = "900 16px Consolas, monospace";
+  ctx.fillText("RK-06", 58, 55);
+
+  ctx.fillStyle = "#F1F5F9";
+  ctx.font = "900 28px 'Microsoft YaHei','PingFang SC',sans-serif";
+  ctx.fillText("凛花 2FA 离线验证码 · 新手 3 步登录教程", 142, 59);
+
+  ctx.fillStyle = "#35CDF5";
+  ctx.font = "700 15px Consolas,'Microsoft YaHei',sans-serif";
+  ctx.fillText("网址：https://poppypipopapolylrin-prog.github.io/2fa.html   ·   100% 本地离线 · 零广告 · 密钥绝不上传", 42, 94);
+
+  /* Left mock box: Step 1 */
+  ctx.fillStyle = "#161A20";
+  ctx.fillRect(42, 126, 480, 380);
+  ctx.strokeStyle = "#3C4657";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(42, 126, 480, 380);
+
+  ctx.fillStyle = "#1C212A";
+  ctx.fillRect(42, 126, 480, 44);
+  ctx.fillStyle = "#35CDF5";
+  ctx.font = "700 14px Consolas,sans-serif";
+  ctx.fillText("01 // 粘贴 2FA 密钥区", 60, 154);
+
+  /* Input box mock */
+  ctx.fillStyle = "#0B0D10";
+  ctx.fillRect(62, 194, 440, 118);
+  ctx.strokeStyle = "#FFFA00";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(62, 194, 440, 118);
+  ctx.fillStyle = "#F1F5F9";
+  ctx.font = "700 20px Consolas,monospace";
+  ctx.fillText("JBSWY3DPEHPK3PXP", 82, 242);
+  ctx.fillStyle = "#22C55E";
+  ctx.font = "600 14px 'Microsoft YaHei',sans-serif";
+  ctx.fillText("✓ 粘贴后自动识别，无需点 Submit", 82, 282);
+
+  /* Callout Step 1 */
+  ctx.fillStyle = "#FFFA00";
+  ctx.fillRect(62, 342, 92, 28);
+  ctx.fillStyle = "#101215";
+  ctx.font = "900 14px 'Microsoft YaHei',sans-serif";
+  ctx.fillText("第一步", 82, 361);
+  ctx.fillStyle = "#F1F5F9";
+  ctx.font = "700 19px 'Microsoft YaHei',sans-serif";
+  ctx.fillText("把给你的 2FA 密钥粘贴进这个框", 168, 362);
+  ctx.fillStyle = "#94A3B8";
+  ctx.font = "400 14px 'Microsoft YaHei',sans-serif";
+  ctx.fillText("支持直接粘整段「账号----密码----密钥」，会自动过滤密码", 62, 400);
+  ctx.fillText("也支持直接粘贴 otpauth:// 链接，不区分大小写和空格", 62, 426);
+
+  /* Arrow between left and right */
+  ctx.strokeStyle = "#FFFA00";
+  ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.moveTo(528, 254); ctx.lineTo(552, 254); ctx.stroke();
+  ctx.fillStyle = "#FFFA00";
+  ctx.beginPath(); ctx.moveTo(562, 254); ctx.lineTo(546, 244); ctx.lineTo(546, 264); ctx.closePath(); ctx.fill();
+
+  /* Right mock box: Step 2 & 3 */
+  ctx.fillStyle = "#161A20";
+  ctx.fillRect(566, 126, 472, 380);
+  ctx.strokeStyle = "#3C4657";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(566, 126, 472, 380);
+
+  ctx.fillStyle = "#1C212A";
+  ctx.fillRect(566, 126, 472, 44);
+  ctx.fillStyle = "#35CDF5";
+  ctx.font = "700 14px Consolas,sans-serif";
+  ctx.fillText("02 // 实时 6 位动态验证码", 584, 154);
+
+  /* OTP big box */
+  ctx.fillStyle = "#0B0D10";
+  ctx.fillRect(588, 194, 428, 118);
+  ctx.strokeStyle = "#35CDF5";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(588, 194, 428, 118);
+  ctx.fillStyle = "#FFFA00";
+  ctx.font = "900 54px Consolas,monospace";
+  ctx.fillText("808 168", 686, 264);
+  ctx.fillStyle = "#94A3B8";
+  ctx.font = "600 13px 'Microsoft YaHei',sans-serif";
+  ctx.fillText("↑ 点击大数字即可一键复制纯 6 位 PIN", 674, 296);
+
+  /* Timer bar mock */
+  ctx.fillStyle = "#0B0D10";
+  ctx.fillRect(588, 324, 428, 10);
+  ctx.fillStyle = "#35CDF5";
+  ctx.fillRect(588, 324, 300, 10);
+
+  /* Callout Step 2 & 3 */
+  ctx.fillStyle = "#35CDF5";
+  ctx.fillRect(588, 354, 92, 28);
+  ctx.fillStyle = "#101215";
+  ctx.font = "900 14px 'Microsoft YaHei',sans-serif";
+  ctx.fillText("第二步", 608, 373);
+  ctx.fillStyle = "#F1F5F9";
+  ctx.font = "700 18px 'Microsoft YaHei',sans-serif";
+  ctx.fillText("右侧自动跳出 6 位数 PIN（有效 30 秒）", 692, 374);
+
+  ctx.fillStyle = "#22C55E";
+  ctx.fillRect(588, 404, 92, 28);
+  ctx.fillStyle = "#101215";
+  ctx.font = "900 14px 'Microsoft YaHei',sans-serif";
+  ctx.fillText("第三步", 608, 423);
+  ctx.fillStyle = "#F1F5F9";
+  ctx.font = "700 18px 'Microsoft YaHei',sans-serif";
+  ctx.fillText("点一下大数字复制，贴进登录框即可！", 692, 424);
+
+  ctx.fillStyle = "#94A3B8";
+  ctx.font = "400 13.5px 'Microsoft YaHei',sans-serif";
+  ctx.fillText("小提示：倒计时变红（剩 5 秒内）可等刷新，或点「导出二维码」存手机验证器", 588, 466);
+
+  /* Bottom tips strip */
+  ctx.fillStyle = "#161A20";
+  ctx.fillRect(42, 534, 996, 152);
+  ctx.strokeStyle = "#2A313D";
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(42, 534, 996, 152);
+  ctx.fillStyle = "#FFFA00";
+  ctx.fillRect(42, 534, 5, 152);
+
+  ctx.fillStyle = "#FFFA00";
+  ctx.font = "800 17px 'Microsoft YaHei',sans-serif";
+  ctx.fillText("常见问题速查（遇到报错先看这 3 条）", 66, 570);
+
+  ctx.fillStyle = "#E2E8F0";
+  ctx.font = "600 15px 'Microsoft YaHei',sans-serif";
+  ctx.fillText("1. 提示「验证码错误」？→ 检查电脑/手机系统时间是否准确，点网页右上角「时钟校准」一键对比。", 66, 606);
+  ctx.fillText("2. 怕以后找不到？→ 点「导出二维码」用 Google / Apple 验证器扫码永久保存，或收藏本网页。", 66, 638);
+  ctx.fillText("3. 安全吗？→ 全程在你的浏览器本地离线算码，不联网传密钥、零广告，断网也能用。", 66, 670);
+
+  /* Footer */
+  ctx.fillStyle = "#64748B";
+  ctx.font = "600 13px Consolas,'Microsoft YaHei',sans-serif";
+  ctx.fillText("Rikka 2FA Vault V1.0 · 凛花数字工坊开源免费出品 · Designed by Rikka", 42, 728);
+
+  return cvs.toDataURL("image/png");
+}
+
+$("btnExportGuidePng").addEventListener("click", () => {
+  try {
+    const url = drawGuidePng();
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "凛花2FA-新手3步使用教程.png";
+    a.click();
+    showToast("已下载零广告 3 步教程图（可直接发给老板/群友）");
+  } catch(e){
+    showToast("生成教程图失败：" + e.message, true);
+  }
+});
+
+$("btnCopyGuideText").addEventListener("click", () => {
+  const txt = [
+    "【2FA 登录验证码 3 步使用教程（零广告 · 本地离线安全版）】",
+    "1. 打开取码工具：https://poppypipopapolylrin-prog.github.io/2fa.html",
+    "2. 把我发给你的 2FA 密钥（那串英文数字）直接粘进左侧大框，右边会自动跳出 6 位数字验证码（每 30 秒刷新一次，不用点 Submit）。",
+    "3. 点一下右边 6 位大数字即可一键复制，回到登录框粘贴提交就搞定！",
+    "（小提示：若剩最后 5 秒变红，等跳新码再填；想长期存手机可点「导出二维码」用 Google/Apple 验证器扫码）"
+  ].join("\n");
+  copyText(txt, "已复制文字版 3 步使用教程，直接去聊天框粘贴发送！");
+});
+
+$("btnClear").addEventListener("click", () => {
+  $("secretInput").value = "";
+  $("optLabel").value = "";
+  handleInputChange();
+  if(window.location.hash) history.replaceState(null, "", window.location.pathname + window.location.search);
+  $("clientBanner").classList.remove("show");
+});
+
+$("btnDemo").addEventListener("click", () => {
+  $("secretInput").value = "demo@example.com----NotSavedPass123----JBSWY3DPEHPK3PXP";
+  handleInputChange();
+  showToast("已填入示例发货文本（注意已自动剥离密码）");
+});
+
+$("codeDisplayBox").addEventListener("click", () => {
+  const c = $("codeDisplayBox").dataset.code;
+  if(c) copyText(c, "已复制验证码：" + c);
+});
+$("codeDisplayBox").addEventListener("keydown", e => {
+  if(e.key === "Enter" || e.key === " "){ e.preventDefault(); $("codeDisplayBox").click(); }
+});
+$("btnCopyOtp").addEventListener("click", () => {
+  const c = $("codeDisplayBox").dataset.code;
+  if(!c){ showToast("请先输入有效 2FA 密钥", true); return; }
+  copyText(c, "已复制验证码：" + c);
+});
+
+$("btnShowQr").addEventListener("click", () => {
+  openQrModal(getCurrentInstantConfig());
+});
+$("btnCopyQrUri").addEventListener("click", () => {
+  copyText(state.currentQrUri, "已复制 otpauth:// 链接");
+});
+$("btnDownloadQr").addEventListener("click", () => {
+  const a = document.createElement("a");
+  a.href = $("qrCanvas").toDataURL("image/png");
+  a.download = "rikka-2fa-qr.png";
+  a.click();
+  showToast("已保存二维码图片");
+});
+
+$("btnShareLink").addEventListener("click", () => {
+  const cfg = getCurrentInstantConfig();
+  if(!cfg){ showToast("请先输入有效 2FA 密钥", true); return; }
+  const params = new URLSearchParams();
+  params.set("s", cleanBase32(cfg.secret));
+  if(cfg.name && !cfg.name.startsWith("即时密钥")) params.set("n", cfg.name);
+  if(cfg.digits !== 6) params.set("d", String(cfg.digits));
+  if(cfg.period !== 30) params.set("p", String(cfg.period));
+  if(cfg.algo !== "SHA1") params.set("a", cfg.algo);
+  const baseUrl = window.location.protocol === "file:"
+    ? "https://poppypipopapolylrin-prog.github.io/2fa.html"
+    : (window.location.origin + window.location.pathname);
+  const shareUrl = baseUrl + "#" + params.toString();
+  copyText(shareUrl, "已复制客户直达取码链接（密钥仅存 # 锚点，不经过服务器）");
+});
+
+$("btnSaveVault").addEventListener("click", () => {
+  const cfg = getCurrentInstantConfig();
+  if(!cfg){ showToast("请先在左侧输入有效 2FA 密钥", true); return; }
+  openEditModal(cfg);
+});
+
+$("btnBatchSaveAll").addEventListener("click", () => {
+  let added = 0;
+  const existing = new Set(state.vault.map(x => cleanBase32(x.secret)));
+  state.parsed.forEach(it => {
+    const sec = cleanBase32(it.secret);
+    if(!isValidBase32(sec) || existing.has(sec)) return;
+    existing.add(sec);
+    state.vault.push({
+      id: "v_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 6),
+      name: it.name || "批量导入",
+      issuer: it.issuer || "",
+      tag: "业务/临时",
+      secret: sec,
+      digits: it.digits || 6,
+      period: it.period || 30,
+      algo: it.algo || "SHA1",
+      pinned: false,
+      createdAt: Date.now()
+    });
+    added++;
+  });
+  saveVault();
+  renderVault();
+  showToast(added ? ("已批量存入 " + added + " 组 2FA 密钥") : "这些密钥都已在保管库中啦", !added);
+});
+
+$("btnOpenAddModal").addEventListener("click", () => openEditModal(null));
+$("btnExportBackup").addEventListener("click", () => openBackupModal("export"));
+$("btnImportBackup").addEventListener("click", () => openBackupModal("import"));
+$("btnClearVault").addEventListener("click", () => {
+  if(!state.vault.length){ showToast("保管库本来就是空的"); return; }
+  if(window.confirm("确定要清空本地保管库中的所有 " + state.vault.length + " 条 2FA 记录吗？建议先导出备份！")){
+    state.vault = [];
+    saveVault();
+    renderVault();
+    showToast("本地保管库已清空");
+  }
+});
+
+$("vaultSearch").addEventListener("input", e => {
+  state.search = e.target.value;
+  renderVault();
+});
+
+$("btnTheme").addEventListener("click", () => {
+  state.theme = state.theme === "dark" ? "light" : "dark";
+  applyTheme();
+  savePrefs();
+});
+
+$("btnPrivacy").addEventListener("click", () => {
+  state.privacyMask = !state.privacyMask;
+  applyPrivacy();
+});
+
+$("btnDismissClient").addEventListener("click", () => {
+  $("clientBanner").classList.remove("show");
+});
+
+function checkHashBoot(){
+  const hash = (window.location.hash || "").replace(/^#/, "");
+  if(!hash) return;
+  const p = new URLSearchParams(hash);
+  const sec = cleanBase32(p.get("s") || "");
+  if(isValidBase32(sec)){
+    const name = p.get("n") || "专属登录验证码";
+    const digits = Number(p.get("d")) === 8 ? 8 : 6;
+    const period = Number(p.get("p")) === 60 ? 60 : 30;
+    const algo = (p.get("a") || "SHA1").toUpperCase();
+    $("secretInput").value = sec;
+    $("optLabel").value = name;
+    $("optDigits").value = String(digits);
+    $("optPeriod").value = String(period);
+    $("optAlgo").value = (algo === "SHA256" || algo === "SHA512") ? algo : "SHA1";
+    $("clientBanner").classList.add("show");
+    handleInputChange();
+  }
+}
+
+/* Expose pure verification hook on window for automated RFC-6238 self-tests */
+window.__RIKKA_2FA__ = { generateTOTP, makeQrMatrix, encryptBackup, decryptBackup, parseInputText };
+
+/* Boot */
+loadState();
+applyTheme();
+updateOffsetBadge();
+renderTagPills();
+renderVault();
+checkHashBoot();
+tickAll();
+setInterval(tickAll, 1000);
+})();
+</script>
+</body>
+</html>
