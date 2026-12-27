@@ -1741,7 +1741,7 @@ const state = {
   activeTag: "全部",
   search: "",
   privacyMask: false,
-  theme: "dark",
+  theme: "auto",
   clockOffset: 0,
   backupMode: "export",
   currentQrUri: ""
@@ -1754,7 +1754,7 @@ function loadState(){
   } catch(_){ state.vault = []; }
   try {
     const p = JSON.parse(safeGet(PREF_KEY) || "{}");
-    if(p.theme === "light" || p.theme === "dark") state.theme = p.theme;
+    if(p.theme === "light" || p.theme === "dark" || p.theme === "auto") state.theme = p.theme;
     if(typeof p.clockOffset === "number" && isFinite(p.clockOffset)) state.clockOffset = Math.trunc(p.clockOffset);
   } catch(_){}
   if(!safeSet("__rikka_test__", "1")){
@@ -1809,9 +1809,20 @@ function maskSecret(sec){
   return s.slice(0, 4) + "••••" + s.slice(-4);
 }
 
+function isNightNow(){
+  const h = new Date().getHours();
+  return h >= 19 || h < 6;
+}
 function applyTheme(){
-  document.documentElement.setAttribute("data-theme", state.theme);
-  $("btnTheme").textContent = state.theme === "dark" ? "浅色模式" : "深色模式";
+  const actual = state.theme === "auto" ? (isNightNow() ? "dark" : "light") : state.theme;
+  document.documentElement.setAttribute("data-theme", actual);
+  if(state.theme === "auto"){
+    $("btnTheme").textContent = actual === "dark" ? "深色 · 自动" : "浅色 · 自动";
+    $("btnTheme").title = "白天 06:00-19:00 自动浅色，晚上 19:00-06:00 自动深色；点击可手动切换";
+  } else {
+    $("btnTheme").textContent = actual === "dark" ? "深色 · 手动" : "浅色 · 手动";
+    $("btnTheme").title = "当前为手动模式；再次点击切回自动昼夜";
+  }
 }
 
 function applyPrivacy(){
@@ -2726,10 +2737,12 @@ $("vaultSearch").addEventListener("input", e => {
 });
 
 $("btnTheme").addEventListener("click", () => {
-  state.theme = state.theme === "dark" ? "light" : "dark";
+  if(state.theme === "auto") state.theme = isNightNow() ? "light" : "dark";
+  else state.theme = "auto";
   applyTheme();
   savePrefs();
 });
+setInterval(() => { if(state.theme === "auto") applyTheme(); }, 60000);
 
 $("btnPrivacy").addEventListener("click", () => {
   state.privacyMask = !state.privacyMask;
