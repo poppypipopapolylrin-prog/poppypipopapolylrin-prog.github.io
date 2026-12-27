@@ -1411,11 +1411,12 @@ https://github.com/poppypipopapolylrin-prog/rikka-ip</pre>
     b.mast(-2.55, 1.60, 2.15, 0.88, "#FF5562");
   });
 
-  // 5. Support Clusters, Skybridge & Concrete Runway
+  // 5. Node 05 — 2FA Offline Vault Tower, Support Clusters, Skybridge & Concrete Runway
   newBuilding(2.45, 2.25, b => {
     b.box(2.45, 0, 2.25, 1.45, 0.25, 1.65);
-    b.box(2.45, 0.25, 2.25, 1.05, 1.28, 1.22, { louvers: 4 });
-    b.box(2.45, 1.53, 2.25, 0.78, 0.34, 0.86);
+    b.box(2.45, 0.25, 2.25, 1.05, 1.28, 1.22, { louvers: 4, cornerRibs: true });
+    b.box(2.45, 1.53, 2.25, 0.86, 0.36, 0.94, { cyanRim: true });
+    b.mast(2.68, 1.89, 2.02, 0.78, "#22C55E");
   });
   newBuilding(0.35, -3.55, b => {
     b.box(0.35, 0, -3.55, 1.45, 0.24, 1.15);
@@ -1441,7 +1442,8 @@ https://github.com/poppypipopapolylrin-prog/rikka-ip</pre>
     { id: "wp1", code: "节点 01 · 在线", title: "凛花 IP 检测器 V1.5", state: "online", flip: 0, x: 0, y: 3.65, z: 0, url: "https://poppypipopapolylrin-prog.github.io/rikka-ip/" },
     { id: "wp2", code: "节点 02 · 在线", title: "防风控环境体检雷达", state: "online", flip: 0, x: 2.85, y: 2.75, z: -1.95, url: "https://poppypipopapolylrin-prog.github.io/rikka-ip/" },
     { id: "wp3", code: "节点 03 · 在线", title: "凛花排队登记助手 V1.1", state: "online", flip: 1, x: -2.55, y: 2.38, z: -1.55, url: "https://queue.rikkaovo.localhost.cc/" },
-    { id: "wp4", code: "节点 04 · 在线", title: "每日 AI 开源情报局 V1.0", state: "online", flip: 1, x: -2.85, y: 1.85, z: 2.15, url: "https://poppypipopapolylrin-prog.github.io/rikka-ai-radar/" }
+    { id: "wp4", code: "节点 04 · 在线", title: "每日 AI 开源情报局 V1.0", state: "online", flip: 1, x: -2.85, y: 1.85, z: 2.15, url: "https://poppypipopapolylrin-prog.github.io/rikka-ai-radar/" },
+    { id: "wp5", code: "节点 05 · 在线", title: "凛花 2FA 验证码急救箱 V1.0", state: "online", flip: 0, x: 2.45, y: 2.08, z: 2.25, url: "https://poppypipopapolylrin-prog.github.io/2fa.html" }
   ];
 
   // Build Waypoint DOM elements
@@ -1945,7 +1947,7 @@ https://github.com/poppypipopapolylrin-prog/rikka-ip</pre>
       { to: [2.85, 2.55, -1.95], col: dark ? "#35CDF5" : "#0088AD", speed: 0.44, off: 0.0 },
       { to: [-2.55, 2.15, -1.55], col: dark ? "#FFFA00" : "#111317", speed: 0.39, off: 0.33 },
       { to: [-2.85, 1.65, 2.15], col: dark ? "#FF5562" : "#EC3140", speed: 0.36, off: 0.66 },
-      { to: [2.45, 1.85, 2.25], col: dark ? "#FFFFFF" : "#111317", speed: 0.48, off: 0.18 }
+      { to: [2.45, 1.95, 2.25], col: dark ? "#22C55E" : "#16A34A", speed: 0.48, off: 0.18 }
     ];
     for (const arc of arcs) {
       // Draw 3 delicate parallel fiber strands per corridor
