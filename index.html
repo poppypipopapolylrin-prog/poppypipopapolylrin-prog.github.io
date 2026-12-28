@@ -781,6 +781,59 @@ html.dark .rk-dock {
 .rk-board-row:hover .rk-go { color: var(--cyan); }
 html.dark .rk-board-row:hover .rk-go { color: var(--signal); }
 
+/* Featured Desktop Download Bar under Board */
+.rk-dl-bar {
+  margin-top: 26px;
+  padding: 20px 22px;
+  background: var(--bg-elev);
+  border: 1px solid var(--hair-strong);
+  border-left: 4px solid var(--signal);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+.rk-dl-kicker {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  color: var(--cyan);
+  font-weight: 800;
+  margin-bottom: 5px;
+}
+.rk-dl-title {
+  font-size: 18px;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  margin-bottom: 6px;
+}
+.rk-dl-meta {
+  font-size: 12.5px;
+  color: var(--fg-muted);
+  line-height: 1.6;
+}
+.rk-dl-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.rk-dl-btn-sub {
+  padding: 12px 18px;
+  border: 1px solid var(--hair-strong);
+  background: var(--bg);
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--fg);
+  transition: border-color 0.16s, color 0.16s;
+}
+.rk-dl-btn-sub:hover {
+  border-color: var(--cyan);
+  color: var(--cyan);
+}
+
 /* Section 2: Steps + Hard-Shadow Brutalist HUD Card */
 .rk-split {
   display: grid;
@@ -1080,7 +1133,7 @@ html.dark .rk-ptab.active {
   <div class="rk-dock">
     <div class="rk-dock-cell">
       <div class="rk-dock-k">收录工具数量</div>
-      <div class="rk-dock-v">06 <span class="rk-dock-unit">款实用工具</span></div>
+      <div class="rk-dock-v">07 <span class="rk-dock-unit">款实用工具</span></div>
     </div>
     <div class="rk-dock-cell">
       <div class="rk-dock-k">免密钥公开情报源</div>
@@ -1114,6 +1167,24 @@ html.dark .rk-ptab.active {
       <div>当前版本</div>
       <div>运行状态</div>
       <div style="text-align:right">操作</div>
+    </div>
+  </div>
+
+  <div class="rk-dl-bar" id="desktop-download">
+    <div>
+      <div class="rk-dl-kicker">RK-07 // DESKTOP RELEASE · 桌面客户端直链下载</div>
+      <div class="rk-dl-title">凛花隔离浏览器 Rikka Browser Desk V1.0（Windows 64位完整便携版）</div>
+      <div class="rk-dl-meta">
+        内置开源 <strong>Chromium 158</strong> 指纹内核 · 一窗一桥 Fail-Closed 断线绝不漏真 IP · 禁 DNS/WebRTC/QUIC 泄露 · 卡片内置 2FA 动态码 · 解压即用（约 204 MB · 凭 Rikka 邀请码激活）
+      </div>
+    </div>
+    <div class="rk-dl-actions">
+      <a class="rk-cta" href="https://queue.rikkaovo.localhost.cc/downloads/RikkaBrowser-V1.0-Win64.zip" download>
+        <span>⬇ 下载完整便携包 (.zip)</span>
+      </a>
+      <a class="rk-dl-btn-sub" href="https://poppypipopapolylrin-prog.github.io/browser-guide.html" target="_blank" rel="noopener">
+        查看群友使用说明书 ↗
+      </a>
     </div>
   </div>
 </section>
@@ -1189,6 +1260,9 @@ https://poppypipopapolylrin-prog.github.io/rikka-ai-radar/
 
 凛花 2FA 离线验证码急救箱 V1.0（含新手 3 步教程）：
 https://poppypipopapolylrin-prog.github.io/2fa.html
+
+凛花隔离浏览器 V1.0（Windows 64位完整便携包 · 凭邀请码激活）：
+https://queue.rikkaovo.localhost.cc/downloads/RikkaBrowser-V1.0-Win64.zip
 
 GitHub 开源仓库（免费开源，欢迎 Star）：
 https://github.com/poppypipopapolylrin-prog/rikka-ip</pre>
@@ -1273,7 +1347,8 @@ https://github.com/poppypipopapolylrin-prog/rikka-ip</pre>
     { code: "RK-03", name: "凛花排队登记助手", sub: "群友提交信息互相不可见，管理员按时间先后处理与反馈", ver: "V1.1", state: "online", stateTxt: "在线可用", url: "https://queue.rikkaovo.localhost.cc/" },
     { code: "RK-04", name: "每日 AI 开源情报局", sub: "每天 08:00/16:00/00:00 自动抓取 GitHub 爆火 AI、模型与大厂动态", ver: "V1.0", state: "online", stateTxt: "在线可用", url: "https://poppypipopapolylrin-prog.github.io/rikka-ai-radar/" },
     { code: "RK-05", name: "Secret Base", sub: "内部专属私密终端 · 仅限受邀好友凭口令解锁访问", ver: "V1.0", state: "vps", stateTxt: "加密锁定", url: "https://queue.rikkaovo.localhost.cc/secret-base/" },
-    { code: "RK-06", name: "凛花 2FA 验证码急救箱", sub: "100% 本地离线秒出 6 位动态 PIN · 内置零广告 3 步新手教程与二维码导出", ver: "V1.0", state: "online", stateTxt: "在线可用", url: "https://poppypipopapolylrin-prog.github.io/2fa.html" }
+    { code: "RK-06", name: "凛花 2FA 验证码急救箱", sub: "100% 本地离线秒出 6 位动态 PIN · 内置零广告 3 步新手教程与二维码导出", ver: "V1.0", state: "online", stateTxt: "在线可用", url: "https://poppypipopapolylrin-prog.github.io/2fa.html" },
+    { code: "RK-07", name: "凛花隔离浏览器", sub: "开源 Chromium 158 独立指纹 + Fail-Closed 防漏代理桥 + 2FA 联动（凭邀请码激活）", ver: "V1.0", state: "online", stateTxt: "下载可用", url: "#desktop-download", actionTxt: "前往下载 ↓" }
   ];
 
   // TextScrambleEngine (PDF Module 6)
@@ -1318,7 +1393,7 @@ https://github.com/poppypipopapolylrin-prog/rikka-ip</pre>
     const sq = document.createElement("span"); sq.className = "rk-sq " + (r.state === "online" ? "ok" : r.state === "vps" ? "vps" : "wait");
     cSt.appendChild(sq);
     cSt.appendChild(document.createTextNode(r.stateTxt));
-    const cGo = document.createElement("div"); cGo.className = "rk-go"; cGo.textContent = r.url.startsWith("http") ? "立即打开 ↗" : "查看说明 →";
+    const cGo = document.createElement("div"); cGo.className = "rk-go"; cGo.textContent = r.actionTxt || (r.url.startsWith("http") ? "立即打开 ↗" : "查看说明 →");
 
     a.appendChild(cCode); a.appendChild(cName); a.appendChild(cSub); a.appendChild(cVer); a.appendChild(cSt); a.appendChild(cGo);
     board.appendChild(a);
